@@ -111,6 +111,7 @@ function cerrarNivel(gana) {
   const mejorado = !previo || tiempoNivel < previo;
   if (mejorado) { records[nivelActual] = Math.round(tiempoNivel * 10) / 10; guardarJSON('bit-tiempos', records); }
   pintarTotalEstrellas();
+  sincronizarCuenta();   // cuenta.js: si hay sesión, se guarda en la nube
   return { mascara: m, nuevas: m & ~antes, record: records[nivelActual], mejorado, primero: !previo };
 }
 function pintarEstrellasFin(r) {

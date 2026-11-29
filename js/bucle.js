@@ -30,6 +30,7 @@ function paso(dt) {
   if (estado === 'jugando') pasoEnemigos(dt);
   if (estado === 'jugando') pasoProyectiles(dt);
   pasoEfectos(dt);
+  pasoPrime(dt);
   pintarJefe();
   pasoTutorial();
   pasoControles();
@@ -63,6 +64,7 @@ function bucle(ahora) {
     while (acumulado >= PASO && estado === 'jugando') { paso(PASO); acumulado -= PASO; }
   } else {
     acumulado = 0;
+    if (estado === 'victoria' && !pausa) pasoEfectos(Math.min(dt, 0.05));   // el confeti sigue cayendo detrás del panel
   }
   dibujar();
   pintarCrono();

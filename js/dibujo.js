@@ -101,7 +101,7 @@ function dibujarBit(cx, cy) {
   const px = Math.round(j.x + CAJA.dx) - cx, py = Math.round(j.y + CAJA.dy) - cy;
   const cab = altoCabeza[j.fotograma] || 4;
   const skin = mejora ? SKIN_DE_MEJORA[mejora] : 'normal';
-  const hoja = hojas[skin] || hojas.normal;
+  const hoja = hojaBit(skin);   // skins.js: clásico o Bit Prime (holograma animado)
 
   // Fantasmas del teletransporte
   for (const f of fantasmas) {
@@ -128,10 +128,12 @@ function dibujarBit(cx, cy) {
     for (let k = 0; k < 7; k++) pixelBit(px, py, 6 - k, cab + 2 + k, 1, 1, k < 5 ? PAL.violeta : PAL.dorado);
   }
 
+  primeDetras(px, py, cab);   // capa de Bit Prime
   ctx.save();
   if (j.mira < 0) { ctx.translate(px + 24, py); ctx.scale(-1, 1); ctx.drawImage(hoja, j.fotograma * 24, 0, 24, 24, 0, 0, 24, 24); }
   else ctx.drawImage(hoja, j.fotograma * 24, 0, 24, 24, px, py, 24, 24);
   ctx.restore();
+  primeDelante(px, py, cab);  // corona de Bit Prime
 
   // Delante del cuerpo
   if (mejora === 'laser') {

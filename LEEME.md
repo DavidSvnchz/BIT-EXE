@@ -76,7 +76,7 @@ Copia y pega esto en el chat nuevo después de subir el zip:
 ## Cómo está organizado el código
 
 Abre `index.html` con doble clic y funciona (no hace falta servidor). Ese archivo solo tiene el HTML
-(marcador, paneles, ajustes) y carga los estilos y 23 scripts **en este orden**: cada uno usa lo que
+(marcador, paneles, ajustes) y carga los estilos y 26 scripts **en este orden**: cada uno usa lo que
 cargan los anteriores. Cada archivo empieza con un comentario que explica qué contiene y de qué depende.
 
 ```
@@ -87,6 +87,7 @@ js/
   analitica.js          medir('evento') → Vercel Analytics
   niveles.js            los mapas del mundo 1 (solo datos)
   graficos.js           lienzo, pixel art, skins de Bit, sprites de enemigos y fondos
+  skins.js              skins del jugador (Clásico y Bit Prime), panel SKINS, canje de códigos y salón de la fama
   zonas.js              ambiente de cada zona: cielo, edificios, suelo y partículas
   estado.js             variables que cambian al jugar (nivel, batería, Bit, enemigos, partida…)
   controles.js          acciones, teclas configurables, teclado y ratón
@@ -100,6 +101,8 @@ js/
   partida.js            flujo: cargar nivel, puntos, monedas, victoria/derrota
   historia.js           viñetas de la intro (antes del 1-1) y escena final del ascenso
   progreso.js           estrellas, cronómetro y récords, puntos de control y pausa
+  cuenta.js             «Entrar con Google» (opcional): progreso y skins guardados en la nube
+  novedades.js          ventana NOVEDADES al abrir (cada aviso una vez; el de registrarse, cada 3 días)
   dibujo.js             pinta cada fotograma
   tactil.js             controles táctiles para móvil
   mando.js              mando de consola en el PC (Xbox, PlayStation o genérico)
@@ -111,6 +114,8 @@ manifest.webmanifest    datos de la app instalable (nombre, iconos, horizontal, 
 vercel.json             cabeceras para sw.js y el manifest
 iconos/                 iconos de la app
 api/
+  cuenta.js             cuentas: verifica Google, guarda/fusiona el progreso, skins solo del servidor
+  canjear.js            canje de códigos de skins (Upstash, límite de dispositivos)
   ranking.js            ranking mundial (función de Vercel + Upstash Redis)
 herramientas/
   generar_niveles.py    genera los niveles 2-20 dentro de js/niveles.js
@@ -177,7 +182,7 @@ se actualiza sola. Después léela en `pasoBit()` con `pulsadas.has('…')` o `p
 en `configuracion.js` para elegir entre mundos.
 
 ## Móvil
-Con el móvil en vertical el juego se pausa y pide girarlo (animación). El juego detecta solo si se abre en un dispositivo táctil (o en cuanto se toca la pantalla) y muestra, mientras se juega, una cruceta casi transparente a la izquierda (◀ ▶ moverse, ▲ saltar, ▼ coger, doble toque ◀ ▶ teletransporte) y los botones A (saltar) y B (atacar) a la derecha; ⇄ (cambiar arma) aparece solo con la espada. En PC no cambia nada. Código: `js/tactil.js`.
+Zonas de toque grandes: toda la mitad izquierda de la pantalla funciona como cruceta (la dirección se mide desde su centro) y toda la mitad derecha como botones (cuenta el más cercano al dedo; deslizar de A a B cambia de acción), salvo una franja de arriba para el marcador. Así un toque un poco desviado no se pierde. Con el móvil en vertical el juego se pausa y pide girarlo (animación). El juego detecta solo si se abre en un dispositivo táctil (o en cuanto se toca la pantalla) y muestra, mientras se juega, una cruceta casi transparente a la izquierda (◀ ▶ moverse, ▲ saltar, ▼ coger, doble toque ◀ ▶ teletransporte) y los botones A (saltar) y B (atacar) a la derecha; ⇄ (cambiar arma) aparece solo con la espada. En PC no cambia nada. Código: `js/tactil.js`.
 
 ## Mundos
 - Mundo 1 · La Red: los 20 niveles actuales (1-1 a 1-20), con el Malware Smith como jefe final.
@@ -198,6 +203,38 @@ en El Núcleo; entonces recibe por fin la Medalla al Honor y asciende a Sheriff 
 Carteles «!» clavados en el suelo del 1-1; al acercarte sale una pista arriba (moverse, saltar, pinchos,
 disparar, monedas, medalla). En PC usa tus teclas configuradas; en el móvil habla de la cruceta y de A/B.
 Para cambiarlas: `PISTAS_NIVEL1` en `js/tutorial.js` (`col` = columna del cartel; negativa = antes de la medalla).
+
+## Cuentas (Entrar con Google)
+Opcionales: sin cuenta el juego funciona igual (todo en el navegador). Con cuenta, nivel desbloqueado, estrellas,
+récords y skins se guardan en Upstash y se recuperan en cualquier dispositivo, aunque se borren los datos.
+- **Activarlas**: crea un ID de cliente en Google Cloud (Google Auth Platform › Clientes › Aplicación web, origen
+  autorizado `https://bit-exe.vercel.app`), añádelo en Vercel › Settings › Environment Variables como
+  `GOOGLE_CLIENT_ID` y vuelve a desplegar. Hasta entonces el botón CUENTA no aparece.
+- **Seguridad**: el servidor comprueba el token con Google. El progreso solo puede mejorar al guardarse (nivel máximo,
+  estrellas sumadas, mejor tiempo). Las skins de la cuenta solo las añade el servidor: canjeando un código con la
+  sesión iniciada o tú a mano. Los códigos canjeados antes de tener cuenta se pasan a la cuenta al entrar.
+- **Regalar una skin sabiendo el correo** (Upstash › CLI): `GET bitexe:email:correo@ejemplo.com` → te da el id;
+  luego `SADD bitexe:usuario:<id>:skins prime`. Ver qué tiene: `SMEMBERS bitexe:usuario:<id>:skins`.
+- Privacidad: el panel explica qué se guarda; el jugador puede cerrar sesión o **borrar su cuenta** desde el propio juego.
+
+## Novedades
+Al abrir el juego sale una ventana con los avisos que el jugador no ha visto (`AVISOS` en `js/novedades.js`):
+«IMPORTANTE: regístrate con Google para conseguir recompensas exclusivas» (solo si las cuentas están activas y no ha
+entrado; se repite cada 3 días) y «NUEVO: botones táctiles con más margen». Mientras no ha entrado, el botón CUENTA
+del menú queda resaltado en dorado. Para un aviso nuevo, añade un objeto con un `id` distinto.
+
+## Skins y códigos de canje
+En el menú, **SKINS** muestra las skins (vista previa animada), la elegida y el **salón de la fama**.
+- **Clásico**: el Bit de siempre. **Bit Prime**: exclusiva; holográfica (el color fluye al moverse), con corona y capa,
+  estela al correr, ráfaga al saltar y confeti al ganar. Tiene una versión para cada mejora (paleta, capa y estela):
+  arcoíris, fuego (enchufe), hielo (láser), plata (campo de fuerza) y oscura con ojos rojos (espada). Todo es visual:
+  la caja de choque de Bit no cambia. Ajustes en `PRIME` (`js/skins.js`).
+- **Códigos**: se crean en Upstash › **CLI**: `HSET bitexe:codigo:BIT-ABCD-1234 skin prime max 3`
+  (`max` = dispositivos distintos). El mismo dispositivo puede volver a canjearlo si borra los datos.
+  Freno: 8 intentos por minuto y por IP. Ver quién lo ha usado: `SMEMBERS bitexe:codigo:BIT-ABCD-1234:disp`.
+- **Salón de la fama**: añade al ganador en `SALON_FAMA` (`js/skins.js`):
+  `{ nombre: 'ANA', logro: 'Primera en derrotar a Malware Smith', fecha: '2026-12-02' }`. En el ranking su nombre
+  lleva ♛. Al publicar, sube `VERSION` en `sw.js`.
 
 ## Zonas y lugartenientes
 Cada zona tiene su ambiente (`ZONAS` en `js/zonas.js`): 1-4 La entrada (la noche de siempre), 5-8 Ciudad Caché
@@ -222,6 +259,7 @@ Al abrirlo en el móvil (Chrome/Android) sale **INSTALAR LA APP** en el menú; e
 conexión. Importante al publicar cambios: el móvil enseña primero la versión guardada y descarga la nueva en
 segundo plano (se ve la siguiente vez). Si cambias muchas cosas, sube `VERSION` en `sw.js` (`bitexe-v16` → `v17`)
 y, si añades archivos, añádelos a `ARCHIVOS`.
+Cuando el móvil detecta una versión nueva muestra «NUEVA VERSIÓN · TOCA PARA ACTUALIZAR» (y la busca cada vez que se vuelve a la app).
 
 ## Mando (PC)
 Conecta un mando y pulsa cualquier botón: el juego lo detecta y los textos pasan a hablar de botones.

@@ -2,7 +2,7 @@
 // Estrategia: los archivos del juego se sirven desde la caché y se actualizan en segundo plano
 // (la versión nueva se ve la siguiente vez que se abre). /api/ (ranking) va siempre por la red.
 // Al publicar una versión con cambios grandes, sube VERSION para limpiar la caché antigua.
-const VERSION = 'bitexe-v16';
+const VERSION = 'bitexe-v19';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -19,6 +19,7 @@ const ARCHIVOS = [
   'js/analitica.js',
   'js/niveles.js',
   'js/graficos.js',
+  'js/skins.js',
   'js/zonas.js',
   'js/estado.js',
   'js/controles.js',
@@ -32,6 +33,8 @@ const ARCHIVOS = [
   'js/partida.js',
   'js/historia.js',
   'js/progreso.js',
+  'js/cuenta.js',
+  'js/novedades.js',
   'js/tactil.js',
   'js/mando.js',
   'js/tutorial.js',

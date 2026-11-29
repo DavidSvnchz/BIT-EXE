@@ -106,9 +106,13 @@ function soltar(cod) {
 
 addEventListener('keydown', e => {
   if (e.target === inputNombre) return;   // escribiendo el nombre del ranking
+  if (e.target.id === 'codigoSkin') { if (e.code === 'Escape') cerrarSkins(); return; }   // escribiendo un código
   if (capturando) { e.preventDefault(); asignarCaptura(e.code); return; }
   if (pausado) { e.preventDefault(); if (!e.repeat && ['KeyP', 'Escape', 'Enter', 'Space'].includes(e.code)) reanudar(); return; }
   if (e.code === 'KeyP' && estado === 'jugando' && !ajustesAbiertos()) { pausar(); return; }
+  if (e.code === 'Escape' && skinsAbierto()) { cerrarSkins(); return; }
+  if (e.code === 'Escape' && cuentaAbierta()) { cerrarCuenta(); return; }
+  if (e.code === 'Escape' && novedadesAbierto()) { cerrarNovedades(); return; }
   if (e.code === 'Escape') { ajustesAbiertos() ? cerrarAjustes() : abrirAjustes(); return; }
   if (ajustesAbiertos()) return;
   if (e.code === 'KeyM') { if (!e.repeat) musica.alternar(); return; }

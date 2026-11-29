@@ -195,7 +195,7 @@ function anadirRanking(nombre, puntos, nivel) {
 function pintarRanking(tbody, maxFilas, resaltar, lista) {
   const r = lista || leerRanking();
   tbody.innerHTML = r.length ? r.slice(0, maxFilas).map((e, i) =>
-    '<tr' + (i === resaltar ? ' class="nuevo"' : '') + '><td>' + (i + 1) + '</td><td>' + escaparHTML(e.nombre) +
+    '<tr' + (i === resaltar ? ' class="nuevo"' : '') + '><td>' + (i + 1) + '</td><td>' + escaparHTML(e.nombre) + (SALON_FAMA.some(h => h.nombre === e.nombre) ? ' <span class="corona" title="Salón de la fama">♛</span>' : '') +
     '</td><td>' + escaparHTML(Number(e.puntos)) + '</td><td>' + escaparHTML((Number(e.mundo) || 1) + '-' + (Number(e.nivel) || '?')) + '</td></tr>').join('')
     : '<tr><td colspan="4">Todavía no hay puntuaciones.</td></tr>';
 }

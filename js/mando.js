@@ -124,6 +124,9 @@ function pasoMando() {
     return;
   }
   // Menús, historia y paneles de fin: cualquier botón hace de «pulsa una tecla»
+  if (skinsAbierto()) { if (nuevos.includes('Boton1')) cerrarSkins(); return; }   // B cierra el panel de skins
+  if (cuentaAbierta()) { if (nuevos.includes('Boton1')) cerrarCuenta(); return; }
+  if (novedadesAbierto()) { if (nuevos.length) cerrarNovedades(); return; }
   if (estado !== 'jugando') {
     for (const c of nuevos) { if (alPulsar(accionDeMando(c))) break; }
     return;

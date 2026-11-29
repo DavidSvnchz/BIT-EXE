@@ -93,6 +93,7 @@ function terminar(gana) {
   if (gana && !ultimo && nivelActual + 1 > nivelMaximo) {
     nivelMaximo = nivelActual + 1;
     try { localStorage.setItem('bit-progreso', String(nivelMaximo)); } catch (err) {}
+    sincronizarCuenta();
   }
   const titulo = document.getElementById('finTitulo');
   titulo.className = gana ? 'oro' : 'peligro';
@@ -142,6 +143,8 @@ function alPulsar(accion) {
   musica.iniciar();
   if (estado === 'historia') { historia.avanzar(); return true; }
   if (estado === 'inicio') {
+    if (skinsAbierto() || cuentaAbierta()) return true;
+    if (novedadesAbierto()) { cerrarNovedades(); return true; }   // cualquier tecla cierra las novedades   // en los paneles de skins o cuenta las teclas no empiezan la partida
     if (accion === 'izq' || accion === 'der') { elegirNivel(accion === 'izq' ? -1 : 1); return true; }
     if (!panelRanking.hidden) { panelRanking.hidden = true; return true; }
     if (nivelElegido === 0 && !historia.vista()) historia.mostrar(() => nuevaPartida(0));

@@ -157,7 +157,7 @@ function pasoBit(dt) {
 
   if (pedidas.has('saltar') && j.enSuelo) {
     j.vy = -FISICA.salto; j.enSuelo = false; j.saltando = true;
-    sonido('salto'); polvo(j.x + j.w / 2, j.y + j.h, 4);
+    sonido('salto'); polvo(j.x + j.w / 2, j.y + j.h, 4); efectoPrime('salto');
   }
   if (j.saltando && !pulsadas.has('saltar') && j.vy < -FISICA.cortarSalto) j.vy = -FISICA.cortarSalto;
   if (j.vy >= 0) j.saltando = false;
@@ -233,7 +233,7 @@ function pasoBit(dt) {
         const guardian = enemigos.find(e => e.tipo === 'jefe' || e.tipo === 'teniente');
         if (tiempo - avisoJaula > 2) { mostrarAviso('¡DERROTA A ' + (guardian.nombre || 'MALWARE SMITH') + '!'); avisoJaula = tiempo; }
       }
-      else { terminar(true); return; }
+      else { efectoPrime('victoria'); terminar(true); return; }
     }
     if (estado !== 'jugando') return;
   }

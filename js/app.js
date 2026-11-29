@@ -10,9 +10,24 @@ const esApp = matchMedia('(display-mode: fullscreen), (display-mode: standalone)
 const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let avisoInstalar = null;
 
+// Actualizaciones: si al abrir (o al volver a la app) hay una versión nueva, se descarga sola y
+// aparece «NUEVA VERSIÓN · TOCA PARA ACTUALIZAR». Si no se toca, se carga la próxima vez que se abra.
+const avisoVersion = document.getElementById('avisoVersion');
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+  const habiaVersion = !!navigator.serviceWorker.controller;   // la primera visita no es una actualización
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').then(reg => {
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
+    }).catch(() => {});
+  });
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (habiaVersion) { avisoVersion.hidden = false; medir('nueva_version_lista'); }
+  });
 }
+avisoVersion.addEventListener('click', () => {
+  // en mitad de una partida no se pierde nada importante: el progreso está guardado por niveles
+  location.reload();
+});
 addEventListener('beforeinstallprompt', e => {
   e.preventDefault();
   avisoInstalar = e;

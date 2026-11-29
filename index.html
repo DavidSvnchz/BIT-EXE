@@ -49,7 +49,7 @@
     <h1 class="titulo">BIT<span>.EXE</span></h1>
     <p>Bit, el sheriff internáutico, persigue a <b class="malo">Malware Smith</b> por la Red. Ayúdale a conseguir su ansiado ascenso.</p>
     <div class="mundos" role="group" aria-label="Mundos">
-      <div class="mundo activo"><b>MUNDO 1</b><span>La Red · 20 niveles</span></div>
+      <div class="mundo activo"><b>MUNDO 1</b><span>La Red · 20 niveles</span><span class="total-estrellas" id="totalEstrellas"></span></div>
       <div class="mundo bloqueado" aria-label="Mundo 2: próximamente"><b>MUNDO 2</b><span class="pronto">PRÓXIMAMENTE</span></div>
     </div>
     <div class="selector">
@@ -57,10 +57,9 @@
       <div class="nivel" id="nivelSel" aria-live="polite"></div>
       <button class="boton secundario" id="nivelMas" type="button" aria-label="Nivel siguiente">▶</button>
     </div>
-    <p class="total-estrellas" id="totalEstrellas"></p>
-    <p class="tenue" id="ayudaControles"></p>
     <p class="llamada" id="llamadaInicio">PULSA UNA TECLA PARA EMPEZAR</p>
-    <p class="botones-inicio"><button class="boton secundario" id="verHistoria" type="button">HISTORIA</button> <button class="boton secundario" id="verRanking" type="button">RANKING</button></p>
+    <p class="botones-inicio"><button class="boton secundario" id="verHistoria" type="button">HISTORIA</button> <button class="boton secundario" id="verSkins" type="button">SKINS</button> <button class="boton secundario" id="verRanking" type="button">RANKING</button> <button class="boton secundario" id="verCuenta" type="button" title="Guarda tu progreso y tus skins en la nube" hidden>CUENTA</button></p>
+    <p class="tenue" id="ayudaControles"></p>
     <p class="aviso-tactil">Cruceta: moverse · ▲ saltar · ▼ coger · doble toque ◀ ▶ teletransporte (espada). A salta, B ataca.</p>
     <p class="aviso-girar">Gira el móvil para jugar en horizontal.</p>
     <p class="instalar" id="cajaInstalar" hidden><button class="boton" id="instalar" type="button">INSTALAR LA APP</button></p>
@@ -107,6 +106,44 @@
       <button class="boton secundario" id="pausaAjustes" type="button">AJUSTES</button>
       <button class="boton secundario" id="pausaMenu" type="button">SALIR AL MENÚ</button></p>
     <p class="tenue nota-pausa">P, Esc o Start para continuar</p>
+  </div>
+
+  <!-- Novedades: avisos al abrir el juego -->
+  <div class="panel novedades-panel" id="panelNovedades" role="dialog" aria-modal="true" aria-labelledby="tituloNovedades" hidden>
+    <h1 id="tituloNovedades">NOVEDADES</h1>
+    <div id="listaNovedades"></div>
+    <p><button class="boton" id="cerrarNovedades" type="button">¡A JUGAR!</button></p>
+  </div>
+
+  <!-- Cuenta: Entrar con Google para guardar el progreso en la nube -->
+  <div class="panel cuenta-panel" id="panelCuenta" role="dialog" aria-modal="true" aria-labelledby="tituloCuenta" hidden>
+    <h1 id="tituloCuenta">TU CUENTA</h1>
+    <div id="cuentaFuera">
+      <p>Entra con Google y tu <b>progreso, estrellas, récords y skins</b> quedan guardados en la nube: los recuperas en cualquier móvil u ordenador, aunque borres los datos.</p>
+      <div class="boton-google" id="botonGoogle"></div>
+      <p class="tenue privacidad">Guardamos tu identificador de Google, tu correo y tu progreso en el juego solo para sincronizarlo entre dispositivos y entregarte premios. No lo compartimos con nadie y puedes borrar tu cuenta cuando quieras desde aquí. Jugar sin cuenta sigue siendo posible.</p>
+    </div>
+    <div id="cuentaDentro" hidden>
+      <p>Has entrado como <b id="correoCuenta"></b>. Tu progreso y tus skins se guardan solos al acabar cada nivel.</p>
+      <p class="botones-cuenta"><button class="boton secundario" id="salirCuenta" type="button">CERRAR SESIÓN</button> <button class="boton secundario peligro" id="borrarCuenta" type="button">BORRAR MI CUENTA</button></p>
+    </div>
+    <p class="tenue" id="mensajeCuenta" aria-live="polite"></p>
+    <p><button class="boton" id="cerrarCuenta" type="button">CERRAR</button></p>
+  </div>
+
+  <!-- Skins: elegir, canjear códigos y salón de la fama -->
+  <div class="panel skins-panel" id="panelSkins" role="dialog" aria-modal="true" aria-labelledby="tituloSkins" hidden>
+    <h1 id="tituloSkins">SKINS</h1>
+    <div class="tarjetas-skin" id="tarjetasSkin"></div>
+    <form class="canje" id="formCodigo" autocomplete="off">
+      <label for="codigoSkin">¿Tienes un código?</label>
+      <input id="codigoSkin" maxlength="24" placeholder="BIT-XXXX-XXXX" autocapitalize="characters" spellcheck="false">
+      <button class="boton" type="submit">CANJEAR</button>
+    </form>
+    <p class="tenue" id="mensajeCanje" aria-live="polite"></p>
+    <h2 class="salon-titulo">SALÓN DE LA FAMA</h2>
+    <ul class="salon" id="salonFama"></ul>
+    <p><button class="boton" id="cerrarSkins" type="button">CERRAR</button></p>
   </div>
 
   <!-- Ranking (desde el inicio) -->
@@ -163,6 +200,9 @@
   <source src="musica/musica-bucle.mp3" type="audio/mpeg">
 </audio>
 
+<!-- Aviso de versión nueva (app instalada / sw.js) -->
+<button class="aviso-version" id="avisoVersion" type="button" hidden>NUEVA VERSIÓN · TOCA PARA ACTUALIZAR</button>
+
 <!-- Móvil en vertical: el juego se pausa hasta girarlo -->
 <div class="girar" id="girar" aria-live="polite">
   <div class="icono-movil" aria-hidden="true"><i></i></div>
@@ -172,6 +212,8 @@
 
 <!-- Controles táctiles (solo aparecen en móvil) -->
 <div class="tactil oculto" id="tactil" hidden>
+  <div class="zona-t izq" id="zonaIzq" aria-hidden="true"></div>
+  <div class="zona-t der" id="zonaDer" aria-hidden="true"></div>
   <div class="cruceta" id="cruceta" aria-hidden="true">
     <span class="flecha arr">▲</span><span class="flecha izq">◀</span><span class="flecha der">▶</span><span class="flecha aba">▼</span>
   </div>
@@ -187,6 +229,7 @@
 <script src="js/analitica.js"></script>
 <script src="js/niveles.js"></script>
 <script src="js/graficos.js"></script>
+<script src="js/skins.js"></script>
 <script src="js/zonas.js"></script>
 <script src="js/estado.js"></script>
 <script src="js/controles.js"></script>
@@ -200,6 +243,8 @@
 <script src="js/partida.js"></script>
 <script src="js/historia.js"></script>
 <script src="js/progreso.js"></script>
+<script src="js/cuenta.js"></script>
+<script src="js/novedades.js"></script>
 <script src="js/tactil.js"></script>
 <script src="js/mando.js"></script>
 <script src="js/tutorial.js"></script>
