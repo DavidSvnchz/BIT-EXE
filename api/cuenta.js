@@ -19,7 +19,7 @@
 const crypto = require('crypto');
 const URL_DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN_DB = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
-const CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '';
+const CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const NIVELES = 20, DURACION_SESION = 60 * 60 * 24 * 180;
 
 async function redis(comandos) {
