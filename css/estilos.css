@@ -323,3 +323,4 @@ html.app .aviso-girar{display:none!important}
 #verCuenta.reclamo{color:var(--dorado);box-shadow:0 0 0 2px var(--dorado),calc(var(--s)*2px) calc(var(--s)*2px) 0 var(--fucsia);animation:reclamo 1.6s ease-in-out infinite}
 @keyframes reclamo{50%{box-shadow:0 0 0 2px var(--crema),calc(var(--s)*2px) calc(var(--s)*2px) 0 var(--fucsia)}}
 @media (prefers-reduced-motion:reduce){#verCuenta.reclamo{animation:none}}
+.cuenta-panel .privacidad a{color:var(--cian,#33D6E6)}
