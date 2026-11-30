@@ -127,7 +127,8 @@ function terminar(gana) {
   if (gana && ultimo) mostrarAscenso();
   if (finDePartida) {
     if (entraEnRanking(partida.puntos)) {
-      esperandoNombre = true;
+      esperandoNombre = true; formAbiertoEn = performance.now();
+      avisoNombre(TACTIL_PRIMERO ? 'Toca la casilla para escribir tu nombre' : '', false);
       llamada.hidden = true;
       formRanking.hidden = false;
       try { inputNombre.value = localStorage.getItem('bit-nombre') || ''; } catch (err) {}

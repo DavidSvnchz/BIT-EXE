@@ -210,11 +210,26 @@ function mostrarRankingFin(resaltar, esMundial) {
   llamada.hidden = false;
   if (resaltar >= 5) llamada.textContent = 'PUESTO ' + (resaltar + 1) + ' · ' + llamada.textContent;
 }
+// Nombre del ranking: mismas letras que acepta el servidor; vacío no se guarda (antes salía «BIT»)
+let formAbiertoEn = 0;
+const TACTIL_PRIMERO = matchMedia('(pointer: coarse)').matches;
+const limpiarNombre = v => String(v).toUpperCase().replace(/[^A-Z0-9ÑÇÁÉÍÓÚÀÈÌÒÙÜ _.-]/g, '').trim().slice(0, 10);
+function avisoNombre(texto, error) {
+  const a = document.getElementById('avisoNombre');
+  a.textContent = texto; a.classList.toggle('error', !!error);
+  inputNombre.classList.toggle('error', !!error);
+  if (error) { inputNombre.classList.remove('sacude'); void inputNombre.offsetWidth; inputNombre.classList.add('sacude'); }
+}
 function cerrarFormulario(guardar) {
   if (!esperandoNombre) return;
   let puesto = -1;
+  if (guardar && !limpiarNombre(inputNombre.value)) {
+    avisoNombre('Escribe tu nombre para guardar (o pulsa NO GUARDAR)', true);
+    inputNombre.focus();
+    return;
+  }
   if (guardar) {
-    const nombre = (inputNombre.value.trim().toUpperCase().slice(0, 10)) || 'BIT';
+    const nombre = limpiarNombre(inputNombre.value);
     try { localStorage.setItem('bit-nombre', nombre); } catch (err) {}
     puesto = anadirRanking(nombre, partida.puntos, nivelActual + 1);
     const puntos = partida.puntos;
@@ -237,6 +252,7 @@ function cerrarFormulario(guardar) {
   mostrarRankingFin(puesto);
 }
 formRanking.addEventListener('submit', e => { e.preventDefault(); cerrarFormulario(true); });
+inputNombre.addEventListener('input', () => { if (inputNombre.classList.contains('error') && limpiarNombre(inputNombre.value)) avisoNombre('', false); });
 document.getElementById('noGuardar').addEventListener('click', () => cerrarFormulario(false));
 
 function irAlMenu() {

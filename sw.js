@@ -2,7 +2,7 @@
 // Estrategia: los archivos del juego se sirven desde la caché y se actualizan en segundo plano
 // (la versión nueva se ve la siguiente vez que se abre). /api/ (ranking) va siempre por la red.
 // Al publicar una versión con cambios grandes, sube VERSION para limpiar la caché antigua.
-const VERSION = 'bitexe-v19';
+const VERSION = 'bitexe-v20';
 const ARCHIVOS = [
   './',
   'index.html',

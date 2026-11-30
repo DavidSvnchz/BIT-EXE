@@ -270,15 +270,17 @@ html.app .aviso-girar{display:none!important}
 .aviso-version[hidden]{display:none}
 
 /* ---------- Skins ---------- */
-.skins-panel{width:min(94%,calc(var(--s)*250px))}
-.tarjetas-skin{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--s)*4px);margin-top:calc(var(--s)*3px)}
+.skins-panel{width:min(96%,calc(var(--s)*290px))}
+.tarjetas-skin{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:calc(var(--s)*3px);margin-top:calc(var(--s)*3px)}
 .tarjeta-skin{display:flex;flex-direction:column;align-items:center;gap:calc(var(--s)*1px);padding:calc(var(--s)*3px);
   background:var(--tinta);box-shadow:0 0 0 calc(var(--s)*1px) var(--tinta2);text-align:center}
 .tarjeta-skin.elegida{box-shadow:0 0 0 calc(var(--s)*1px) var(--lima)}
-.tarjeta-skin canvas{width:calc(var(--s)*30px);height:calc(var(--s)*30px);image-rendering:pixelated}
+.tarjeta-skin{position:relative}
+.tarjeta-skin canvas{width:calc(var(--s)*32px);height:calc(var(--s)*32px);image-rendering:pixelated;margin:calc(var(--s)*-3px) 0}
+.tarjeta-skin>i{position:absolute;top:calc(var(--s)*2px);right:calc(var(--s)*2px);font-style:normal;font-family:Anton,Impact,sans-serif;letter-spacing:.04em;font-size:max(11px,calc(var(--s)*4.5px));color:var(--noche);background:var(--dorado);padding:0 calc(var(--s)*1.5px)}
 .tarjeta-skin b{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.05em;font-size:max(14px,calc(var(--s)*7px));color:var(--crema)}
 .tarjeta-skin.bloqueada b{color:var(--dorado)}
-.tarjeta-skin small{color:var(--gris);font-size:max(11px,calc(var(--s)*4.2px));line-height:1.25;min-height:2.5em}
+.tarjeta-skin small{color:var(--gris);font-size:max(10px,calc(var(--s)*3.6px));line-height:1.2;min-height:2.4em}
 .tarjeta-skin .boton[disabled]{background:var(--tinta2);color:var(--gris);box-shadow:none;cursor:default}
 .canje{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:calc(var(--s)*2px);margin-top:calc(var(--s)*3px)}
 .canje label{color:var(--gris);font-size:max(12px,calc(var(--s)*5px))}
@@ -324,3 +326,17 @@ html.app .aviso-girar{display:none!important}
 @keyframes reclamo{50%{box-shadow:0 0 0 2px var(--crema),calc(var(--s)*2px) calc(var(--s)*2px) 0 var(--fucsia)}}
 @media (prefers-reduced-motion:reduce){#verCuenta.reclamo{animation:none}}
 .cuenta-panel .privacidad a{color:var(--cian,#33D6E6)}
+
+/* Aviso «¡SKIN RECIBIDA!» */
+.aviso-nov.skin-recibida{display:flex;align-items:center;gap:calc(var(--s)*5px);box-shadow:0 0 0 calc(var(--s)*1px) var(--cian)}
+.aviso-nov.skin-recibida canvas{flex:none;width:calc(var(--s)*44px);height:calc(var(--s)*44px);image-rendering:pixelated;background:var(--noche);box-shadow:0 0 0 calc(var(--s)*1px) var(--tinta2)}
+.aviso-nov.skin-recibida b{display:inline-block;font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.08em;font-size:max(11px,calc(var(--s)*4.5px));color:var(--noche);background:var(--cian);padding:0 calc(var(--s)*2px)}
+
+/* Nombre del ranking: aviso y error */
+.aviso-nombre{display:block;min-height:1.2em;margin-top:calc(var(--s)*1.5px);color:var(--cian);font-size:max(11px,calc(var(--s)*4px))}
+.aviso-nombre.error{color:var(--fucsia)}
+#nombreRanking::placeholder{color:var(--gris);opacity:.8}
+#nombreRanking.error{box-shadow:0 0 0 calc(var(--s)*1px) var(--fucsia)}
+#nombreRanking.sacude{animation:sacudeNombre .35s}
+@keyframes sacudeNombre{20%,60%{transform:translateX(calc(var(--s)*-2px))}40%,80%{transform:translateX(calc(var(--s)*2px))}}
+@media (prefers-reduced-motion: reduce){#nombreRanking.sacude{animation:none}}

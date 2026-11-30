@@ -12,6 +12,7 @@
 // Claves en Redis:
 //   bitexe:usuario:<id>        JSON con el progreso { nivelMaximo, estrellas, records, elegida, email, nombre, creado }
 //   bitexe:usuario:<id>:skins  conjunto de skins (SOLO las añade el servidor: canje de un código o tú a mano)
+//   (ROOT y las de estrellas no se guardan ahí: se calculan al leer el perfil con skinsDe)
 //   bitexe:email:<correo>      → id (para regalar una skin sabiendo el correo)
 //   bitexe:sesion:<token>      → id (caduca a los 180 días)
 // El progreso solo puede mejorar al guardar (nivel máximo, estrellas sumadas, mejor tiempo): nunca se pierde.
@@ -21,6 +22,15 @@ const URL_DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL
 const TOKEN_DB = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
 const NIVELES = 20, DURACION_SESION = 60 * 60 * 24 * 180;
+// Skins que da el propio servidor: ROOT a toda cuenta de Google; las de estrellas al llegar al número
+const SKINS_REGALO = ['root'];
+const SKINS_ESTRELLAS = { pocket: 15, firewall: 30, sheriff: 50 };
+const contar = m => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
+function skinsDe(guardadas, estrellas) {
+  const total = Object.values(estrellas || {}).reduce((s, m) => s + contar(Number(m) || 0), 0);
+  const porEstrellas = Object.entries(SKINS_ESTRELLAS).filter(([, n]) => total >= n).map(([id]) => id);
+  return [...new Set([...(guardadas || []), ...SKINS_REGALO, ...porEstrellas])];
+}
 
 async function redis(comandos) {
   const r = await fetch(URL_DB + '/pipeline', {
@@ -67,7 +77,7 @@ async function leerPerfil(id) {
   const [json, skins] = await redis([['GET', 'bitexe:usuario:' + id], ['SMEMBERS', 'bitexe:usuario:' + id + ':skins']]);
   let p = {};
   try { p = JSON.parse(json || '{}') || {}; } catch (err) {}
-  p.skins = Array.isArray(skins) ? skins : [];
+  p.skins = skinsDe(Array.isArray(skins) ? skins : [], p.estrellas);
   if (p.elegida !== 'clasico' && !p.skins.includes(p.elegida)) p.elegida = 'clasico';
   return p;
 }
@@ -95,7 +105,8 @@ module.exports = async (req, res) => {
       const g = await verificarGoogle(b.credential);
       if (!g) return res.status(401).json({ error: 'No se ha podido comprobar tu cuenta de Google.' });
       const previo = await leerPerfil(g.id);
-      const perfil = { ...previo, ...fusionar(previo, b.progreso), skins: previo.skins };
+      const perfil = { ...previo, ...fusionar(previo, b.progreso) };
+      perfil.skins = skinsDe(previo.skins, perfil.estrellas);
       perfil.elegida = perfil.skins.includes((b.progreso || {}).elegida) ? b.progreso.elegida : previo.elegida || 'clasico';
       const sesion = crypto.randomBytes(24).toString('base64url');
       await guardarPerfil(g.id, perfil, { email: g.email, nombre: g.nombre, creado: previo.creado || new Date().toISOString() });
@@ -109,9 +120,10 @@ module.exports = async (req, res) => {
     if (b.accion === 'cargar') return res.status(200).json({ perfil: publico(await leerPerfil(id)) });
     if (b.accion === 'guardar') {
       const previo = await leerPerfil(id);
-      const perfil = { ...previo, ...fusionar(previo, b.progreso), skins: previo.skins };
+      const perfil = { ...previo, ...fusionar(previo, b.progreso) };
+      perfil.skins = skinsDe(previo.skins, perfil.estrellas);
       const quiere = (b.progreso || {}).elegida;
-      perfil.elegida = quiere === 'clasico' || previo.skins.includes(quiere) ? quiere : previo.elegida || 'clasico';
+      perfil.elegida = quiere === 'clasico' || perfil.skins.includes(quiere) ? quiere : previo.elegida || 'clasico';
       await guardarPerfil(id, perfil);
       return res.status(200).json({ perfil: publico(perfil) });
     }

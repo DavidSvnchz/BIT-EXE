@@ -229,6 +229,15 @@ En el menú, **SKINS** muestra las skins (vista previa animada), la elegida y el
   estela al correr, ráfaga al saltar y confeti al ganar. Tiene una versión para cada mejora (paleta, capa y estela):
   arcoíris, fuego (enchufe), hielo (láser), plata (campo de fuerza) y oscura con ojos rojos (espada). Todo es visual:
   la caja de choque de Bit no cambia. Ajustes en `PRIME` (`js/skins.js`).
+- **Root** (regalo de Google): negro con contorno cian, ojos rojos y fallos de pantalla. Toda cuenta de Google la
+  tiene: el servidor la añade sola (`SKINS_REGALO` en `api/cuenta.js`), también a las cuentas que ya existían.
+- **Tienda de estrellas** (se desbloquean al llegar, las estrellas no se gastan): **Pocket** 15 ★ (4 verdes),
+  **Firewall** 30 ★ (cuerpo en llamas que suben y pelo de fuego), **Sheriff de Oro** 50 ★ (dorado, sombrero y placa).
+  Umbrales en `SKINS_JUGADOR` (`js/skins.js`) y en `SKINS_ESTRELLAS` (`api/cuenta.js`): cambia los dos a la vez.
+  Con cualquier skin se sigue viendo la mejora que llevas (ojos/boca de color, contorno de acero o violeta).
+- **Nombre del ranking**: ya no se puede guardar vacío (antes salía «BIT»); el botón A del mando no guarda en el primer segundo; acepta Ç y vocales con acento grave.
+- **Aviso «¡SKIN RECIBIDA!»**: cuando llega una skin nueva (Google, estrellas o código) sale en el menú con su vista
+  previa y el botón USAR AHORA. Cada skin se anuncia una vez (`bit-skins-anunciadas` en el navegador).
 - **Códigos**: se crean en Upstash › **CLI**: `HSET bitexe:codigo:BIT-ABCD-1234 skin prime max 3`
   (`max` = dispositivos distintos). El mismo dispositivo puede volver a canjearlo si borra los datos.
   Freno: 8 intentos por minuto y por IP. Ver quién lo ha usado: `SMEMBERS bitexe:codigo:BIT-ABCD-1234:disp`.

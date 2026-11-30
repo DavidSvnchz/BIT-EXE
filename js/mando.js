@@ -119,7 +119,8 @@ function pasoMando() {
 
   // Formulario del ranking: A guarda (con el último nombre o «BIT»), B no guarda
   if (esperandoNombre) {
-    if (nuevos.includes('Boton0')) cerrarFormulario(true);
+    // A no guarda en el primer segundo (venías saltando) ni con el nombre vacío
+    if (nuevos.includes('Boton0') && performance.now() - formAbiertoEn > 1000) cerrarFormulario(true);
     else if (nuevos.includes('Boton1')) cerrarFormulario(false);
     return;
   }

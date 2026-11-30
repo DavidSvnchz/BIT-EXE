@@ -44,7 +44,8 @@ module.exports = async (req, res) => {
     if (ahora - (recientes.get(ip) || 0) < 20000) return res.status(429).json({ error: 'espera un poco' });
 
     const b = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : (req.body || {});
-    const nombre = String(b.nombre || '').toUpperCase().replace(/[^A-Z0-9ÑÁÉÍÓÚÜ _.-]/g, '').trim().slice(0, 10) || 'BIT';
+    const nombre = String(b.nombre || '').toUpperCase().replace(/[^A-Z0-9ÑÇÁÉÍÓÚÀÈÌÒÙÜ _.-]/g, '').trim().slice(0, 10);
+    if (!nombre) return res.status(400).json({ error: 'nombre' });
     const puntos = Math.floor(Number(b.puntos));
     const nivel = Math.floor(Number(b.nivel));
     if (!(puntos > 0 && puntos <= MAX_PUNTOS) || !(nivel >= 1 && nivel <= 20) || puntos % 10 !== 0)

@@ -87,10 +87,11 @@
     <form class="form-ranking" id="formRanking" hidden>
       <label for="nombreRanking">¡Entras en el ranking! Tu nombre:</label>
       <div class="fila-form">
-        <input type="text" id="nombreRanking" maxlength="10" autocomplete="off" spellcheck="false">
+        <input type="text" id="nombreRanking" maxlength="10" autocomplete="off" spellcheck="false" placeholder="TU NOMBRE" aria-describedby="avisoNombre">
         <button class="boton" type="submit">GUARDAR</button>
         <button class="boton secundario" type="button" id="noGuardar">NO GUARDAR</button>
       </div>
+      <small class="aviso-nombre" id="avisoNombre" aria-live="polite"></small>
     </form>
     <p class="tipo-ranking" id="tipoRankingFin" hidden></p>
     <table class="ranking" id="rankingFin" hidden><thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Nivel</th></tr></thead><tbody></tbody></table>
