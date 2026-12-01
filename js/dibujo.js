@@ -71,10 +71,12 @@ function dibujarCasilla(v, c, f, x, y) {
     if (w > 2) ctx.fillRect(mx + 1, my, w - 2, 8); else ctx.fillRect(mx, my, w, 8);
     if (w >= 4) { ctx.fillStyle = PAL.crema; ctx.fillRect(mx + 1, my + 2, 1, 2); }
   } else if (v === PINCHOS) {
+    // En La Nube son más altos: los bultos de la nube tapan la parte de abajo y solo asomaban las puntas
+    const alto = tema.nube ? 3 : 2, y0 = y + 16 - alto * 4;
     ctx.fillStyle = PAL.fucsia;
-    for (let p = 0; p < 2; p++) for (let k = 0; k < 4; k++) ctx.fillRect(x + p * 8 + 3 - k, y + 8 + k * 2, 2 + 2 * k, 2);
+    for (let p = 0; p < 2; p++) for (let k = 0; k < 4; k++) ctx.fillRect(x + p * 8 + 3 - k, y0 + k * alto, 2 + 2 * k, alto);
     ctx.fillStyle = PAL.crema;
-    ctx.fillRect(x + 3, y + 8, 2, 1); ctx.fillRect(x + 11, y + 8, 2, 1);
+    ctx.fillRect(x + 3, y0, 2, 1); ctx.fillRect(x + 11, y0, 2, 1);
   } else if (v === MEDALLA) {
     ctx.drawImage(imgMedalla, x, y);
     if (hayJefe()) {   // jaula

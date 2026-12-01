@@ -330,6 +330,7 @@ document.getElementById('noGuardar').addEventListener('click', () => cerrarFormu
 
 function irAlMenu() {
   estado = 'inicio';
+  barraJefe.hidden = true;   // si sales en mitad de una pelea, que no se quede la barra del jefe en el menú
   finDePartida = false;
   panelFin.hidden = true;
   panelInicio.hidden = false;
