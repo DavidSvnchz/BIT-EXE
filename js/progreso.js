@@ -1,27 +1,39 @@
-// ==========================================================================
-// PROGRESO — lo que hace que merezca la pena repetir niveles y que no frustra en los largos.
-// - Estrellas: 3 por nivel (superarlo · todas las monedas · sin recibir golpes). Se guardan en el navegador
-//   y se ven en el selector de nivel, en el menú (total) y al superar un nivel.
-// - Cronómetro: tiempo del nivel en el marcador y récord por nivel.
-// - Puntos de control: banderas en los niveles largos. Si te quedas sin batería después de pasar una,
-//   vuelves a ella con 1 raya (y −500 puntos) en vez de perder la partida. Cada bandera sirve una vez.
-// - Pausa: botón ❚❚ del marcador, tecla P o Start del mando. También se pausa al cambiar de pestaña.
-// Usa: estado.js, partida.js, interfaz.js, configuracion.js, sonidos.js.
-// ==========================================================================
+// Progreso: lo que hace que apetezca repetir niveles y que los largos no frustren tanto.
+// Estrellas: 3 por nivel (pasártelo, coger todas las monedas y no recibir ningún golpe). Se guardan en el navegador
+// y se ven en el selector de nivel, en el menú (el total) y al pasarte un nivel.
+// Cronómetro: el tiempo del nivel en el marcador y el récord de cada nivel.
+// Puntos de control: banderas en los niveles largos. Si te quedas sin batería después de pasar una,
+// vuelves a ella con 1 raya (y -500 puntos) en vez de perder la partida. Cada bandera sirve una vez.
+// Pausa: el botón ❚❚ del marcador, la tecla P o Start en el mando. También se pausa al cambiar de pestaña.
+// Tira de estado.js, partida.js, interfaz.js, configuracion.js y sonidos.js.
 
 const ESTRELLA = { superado: 1, monedas: 2, sinGolpes: 4 };
-const CONTROL = { columnasMin: 140, columnasDos: 200, penalizacion: 500 };   // banderas: 1 si el nivel mide ≥140, 2 si ≥200
+const CONTROL = { columnasMin: 140, columnasDos: 200, penalizacion: 500 };   // banderas: 1 si el nivel mide 140 o más y 2 si mide 200 o más
 
 function leerJSON(clave) { try { return JSON.parse(localStorage.getItem(clave)) || {}; } catch (err) { return {}; } }
 function guardarJSON(clave, v) { try { localStorage.setItem(clave, JSON.stringify(v)); } catch (err) {} }
 let estrellas = leerJSON('bit-estrellas');   // { indice: máscara de bits }
 let records = leerJSON('bit-tiempos');       // { indice: segundos }
 
+// Si te has pasado el último nivel de un mundo, se abre el siguiente aunque tu nivel máximo diga otra cosa.
+// Hace falta para los que se pasaron el 1-20 en la v20: entonces era el final del juego y el nivel máximo
+// se quedaba en 19, pero la estrella de "superado" del 1-20 sí se guardó.
+function abrirMundosSuperados() {
+  for (let k = 0; k < MUNDOS.length - 1; k++) {
+    const fin = MUNDOS[k].fin;
+    if ((estrellas[fin] & ESTRELLA.superado) && nivelMaximo < fin + 1) {
+      nivelMaximo = fin + 1;
+      try { localStorage.setItem('bit-progreso', String(nivelMaximo)); } catch (err) {}
+    }
+  }
+}
+abrirMundosSuperados();
+
 const contarEstrellas = m => ((m & 1) ? 1 : 0) + ((m & 2) ? 1 : 0) + ((m & 4) ? 1 : 0);
 const totalEstrellas = () => Object.values(estrellas).reduce((s, m) => s + contarEstrellas(m), 0);
 const textoEstrellas = m => [1, 2, 4].map(b => (m & b) ? '★' : '☆').join('');
 
-// ---------- Cronómetro ----------
+// ---- Cronómetro ----
 let tiempoNivel = 0, golpesNivel = 0;
 const elCrono = document.getElementById('crono');
 function formatoTiempo(s) {
@@ -34,15 +46,15 @@ function pintarCrono() {
   if (txt !== cronoPintado) { elCrono.textContent = txt; cronoPintado = txt; }
 }
 
-// ---------- Puntos de control ----------
+// ---- Puntos de control ----
 let controlesNivel = [];   // [{ c, f, activo, usado }]
 function prepararControles() {
   controlesNivel = [];
-  if (cols < CONTROL.columnasMin) return;
+  if (cols < CONTROL.columnasMin || modo === 'supervivencia') return;   // en supervivencia no hay segundas oportunidades
   const objetivos = cols >= CONTROL.columnasDos ? [0.36, 0.66] : [0.5];
   for (const p of objetivos) {
     const c0 = Math.round(cols * p);
-    for (let d = 0; d < 20; d++) {          // busca cerca una columna con suelo, sin pinchos ni enemigos al lado
+    for (let d = 0; d < 20; d++) {          // busco cerca una columna con suelo y sin pinchos ni enemigos al lado
       const c = c0 + (d % 2 ? -1 : 1) * Math.ceil(d / 2);
       let f = 0;
       while (f < filas && !esSolida(c, f)) f++;
@@ -66,7 +78,7 @@ function pasoControles() {
     }
   }
 }
-// La llama herir() cuando la batería llega a 0: devuelve true si Bit se salva en una bandera
+// La llama herir() cuando la batería llega a 0: devuelve true si Bit se salva gracias a una bandera
 function salvarEnControl() {
   const k = controlesNivel.find(x => x.activo && !x.usado);
   if (!k) return false;
@@ -97,7 +109,7 @@ function dibujarControles(cx, cy) {
   }
 }
 
-// ---------- Estrellas al superar un nivel ----------
+// ---- Estrellas al pasarte un nivel ----
 // Devuelve { mascara, nuevas, record, mejorado } y guarda lo conseguido
 function cerrarNivel(gana) {
   if (!gana) return null;
@@ -111,7 +123,7 @@ function cerrarNivel(gana) {
   const mejorado = !previo || tiempoNivel < previo;
   if (mejorado) { records[nivelActual] = Math.round(tiempoNivel * 10) / 10; guardarJSON('bit-tiempos', records); }
   pintarTotalEstrellas();
-  sincronizarCuenta();   // cuenta.js: si hay sesión, se guarda en la nube
+  sincronizarCuenta();   // cuenta.js: si hay sesión, también se guarda en la nube
   return { mascara: m, nuevas: m & ~antes, record: records[nivelActual], mejorado, primero: !previo };
 }
 function pintarEstrellasFin(r) {
@@ -128,10 +140,11 @@ function pintarEstrellasFin(r) {
 function pintarTotalEstrellas() {
   const el = document.getElementById('totalEstrellas');
   if (el) el.textContent = '★ ' + totalEstrellas() + ' / ' + NIVELES.length * 3;
+  if (typeof pintarMundos === 'function') pintarMundos();   // cada tarjeta de mundo con sus estrellas
 }
 pintarTotalEstrellas();
 
-// ---------- Pausa ----------
+// ---- Pausa ----
 let pausado = false;
 const panelPausa = document.getElementById('panelPausa');
 function pausar() {
@@ -156,4 +169,4 @@ document.getElementById('continuar').addEventListener('click', reanudar);
 document.getElementById('pausaAjustes').addEventListener('click', () => { reanudar(); abrirAjustes(); });
 document.getElementById('pausaMenu').addEventListener('click', () => { reanudar(); medir('abandona', { nivel: etiqueta(nivelActual) }); irAlMenu(); });
 document.addEventListener('visibilitychange', () => { if (document.hidden) pausar(); });
-pintarSelector();   // el selector ya puede enseñar las estrellas
+pintarSelector();   // ahora el selector ya puede enseñar las estrellas

@@ -1,15 +1,14 @@
-// ==========================================================================
-// SKINS — aspectos de Bit que se eligen en el menú (botón SKINS).
-// - clasico: el Bit de siempre (cambia de color con cada mejora, como hasta ahora).
-// - prime:   BIT PRIME, skin exclusiva (se desbloquea con un código de canje): cuerpo holográfico
-//            que fluye al moverse, corona y capa, y una versión propia para cada mejora
-//            (paleta, capa y estela distintas). Estela al correr, ráfaga al saltar y confeti al ganar.
-// Las skins desbloqueadas y la elegida se guardan en el navegador; si se pierden, se vuelve a
+// Skins: los aspectos de Bit que se eligen en el menú (botón SKINS).
+// clasico es el Bit de siempre (cambia de color con cada mejora, como antes).
+// prime es BIT PRIME, la skin exclusiva (se desbloquea con un código): cuerpo holográfico
+// que fluye al moverse, corona y capa, y una versión distinta para cada mejora
+// (con su paleta, su capa y su estela). Deja estela al correr, una ráfaga al saltar y confeti al ganar.
+// Las demás (Root, las de estrellas y Overclock) están más abajo.
+// Las skins desbloqueadas y la elegida se guardan en el navegador. Si se pierden, se puede volver a
 // canjear el código (api/canjear.js lo recuerda y limita los dispositivos).
-// Usa: graficos.js (spriteBit, crearCapa, SKIN_DE_MEJORA, PAL), estado.js, fisica.js (particulas).
-// ==========================================================================
+// Tira de graficos.js (spriteBit, crearCapa, SKIN_DE_MEJORA, PAL), estado.js y fisica.js (particulas).
 
-// Paleta del holograma, color de ojos, boca/pies, capa y estela de cada variante de Bit Prime
+// Paleta del holograma, color de los ojos, boca y pies, capa y estela de cada variante de Bit Prime
 const PRIME = {
   normal:        { holo: ['#33D6E6', '#78AAFF', '#9B4DFF', '#DC5AE6', '#FF3D7F', '#FF8C5A'], ojos: '#F3EEE3', boca: '#FF3D7F', capa: ['#E8323C', '#9E1B2A'] },
   rojo:          { holo: ['#FF2B2B', '#FF5A3D', '#FF8C3D', '#FFC43D', '#FF8C3D', '#FF5A3D'], ojos: '#FFC43D', boca: '#F3EEE3', capa: ['#FFC43D', '#C98A1E'], chispas: true },
@@ -18,17 +17,18 @@ const PRIME = {
   espada:        { holo: ['#2A0F3A', '#4A1A6A', '#7A2AA0', '#9B4DFF', '#7A2AA0', '#4A1A6A'], ojos: '#FF2B2B', boca: '#9B4DFF', capa: ['#9B4DFF', '#4A1A6A'], contorno: '#C77DFF' },
 };
 const FASES_PRIME = 6;
-const hojasPrime = {};   // variante → [6 hojas de 192×24, una por fase del holograma]
-// Cómo se consigue cada skin: libre, regalo por entrar con Google, al llegar a X estrellas o con un código
+const hojasPrime = {};   // variante -> [6 hojas de 192x24, una por cada fase del holograma]
+// Cómo se consigue cada skin: libre, de regalo por entrar con Google, al llegar a X estrellas o con un código
 const SKINS_JUGADOR = [
   { id: 'clasico', nombre: 'CLÁSICO', texto: 'El Bit de siempre.' },
   { id: 'root', nombre: 'ROOT', regalo: 'google', texto: 'Modo administrador: negro, neón cian y fallos de pantalla.' },
   { id: 'pocket', nombre: 'POCKET', estrellas: 15, texto: 'Cuatro tonos de verde, como las consolas de bolsillo de antes.' },
   { id: 'firewall', nombre: 'FIREWALL', estrellas: 30, texto: 'Un cortafuegos de verdad: arde de pies a cabeza.' },
   { id: 'sheriff', nombre: 'SHERIFF DE ORO', estrellas: 50, texto: 'Dorado, con sombrero y placa: el ascenso que Bit se merece.' },
+  { id: 'overclock', nombre: 'OVERCLOCK', logro: 'dificil', texto: 'Al límite: núcleo al rojo vivo, contorno que late y chispas. Por terminar un mundo en DIFÍCIL.' },
   { id: 'prime', nombre: 'BIT PRIME', codigo: true, texto: 'Exclusiva del primero que derrotó a Malware Smith. Holográfico, con corona y capa, y una versión para cada mejora.' },
 ];
-// Salón de la fama: se rellena a mano cuando hay ganador → { nombre: 'ANA', logro: 'Primera en derrotar a Malware Smith', fecha: '2026-12-02' }
+// Salón de la fama: lo relleno a mano cuando hay un ganador, por ejemplo { nombre: 'ANA', logro: 'Primera en derrotar a Malware Smith', fecha: '2026-12-02' }
 const SALON_FAMA = [];
 
 function construirPrime() {
@@ -36,7 +36,7 @@ function construirPrime() {
   try {
     const base = crearCapa(192, 24, g => g.drawImage(spriteBit, 0, 0));
     d = base.getContext('2d').getImageData(0, 0, 192, 24).data;
-  } catch (err) { return; }   // con doble clic (file://) no se puede leer el sprite: Bit Prime usa el aspecto clásico
+  } catch (err) { return; }   // con doble clic (file://) no se puede leer el sprite, así que Bit Prime usa el aspecto clásico
   const opaco = (x, y) => x >= 0 && y >= 0 && x < 192 && y < 24 && d[(y * 192 + x) * 4 + 3] > 0;
   for (const [variante, p] of Object.entries(PRIME)) {
     hojasPrime[variante] = [];
@@ -64,8 +64,8 @@ function construirPrime() {
   }
 }
 
-// ---- Skins de estrellas y de regalo: recoloreado del sprite, con un toque de color por mejora ----
-// Cada color del sprite: M cuerpo, D cara, Y ojos, L boca y pies, a barriga, E punta de la antena.
+// ---- Skins de estrellas y de regalo: recoloreo el sprite y le doy un toque de color según la mejora ----
+// Los colores del sprite: M cuerpo, D cara, Y ojos, L boca y pies, a barriga y E la punta de la antena.
 const CLAVE_COLOR = { C8F135: 'M', '0A0812': 'D', '33D6E6': 'Y', FF3D7F: 'L', '2C264A': 'a', FFC43D: 'E' };
 const EXTRA = {
   pocket: { fases: 1, color: () => ({ M: '#8BAC0F', D: '#0F380F', Y: '#9BBC0F', L: '#306230', a: '#306230', E: '#9BBC0F' }) },
@@ -74,14 +74,16 @@ const EXTRA = {
       return { M: fuego[Math.min(5, Math.max(0, Math.floor((y - 4) / 3) + (fase % 2) - 1))], D: '#1A0606', Y: '#FFF3C4', L: '#FFC43D', a: '#5A1010', E: '#FFE066' };
     } },
   sheriff: { fases: 1, placa: true, color: y => ({ M: y >= 16 ? '#B07A2A' : '#FFC43D', D: '#0A0812', Y: '#F3EEE3', L: '#FF3D7F', a: '#7A4A1A', E: '#FFC43D' }) },
+  overclock: { fases: 4, contorno: fase => ['#FF2B2B', '#FF5A2B', '#FF8C3D', '#FF5A2B'][fase],
+    color: (y, fase) => ({ M: '#3A3A4A', D: '#0B0B10', Y: '#FFFFFF', L: '#FF8C3D', a: ['#FF2B2B', '#FF5A2B', '#FFC43D', '#FF5A2B'][fase], E: '#FFC43D' }) },
   root: { fases: 6, contorno: '#33D6E6', color: (y, fase, lx) => ({ M: '#0B0B10', D: '#000000', Y: '#FF2B2B', L: '#33D6E6', a: lx % 3 ? '#1E1A33' : '#C8F135', E: '#FF2B2B' }) },
 };
-// Toque de cada mejora (para que se siga viendo qué mejora llevas con cualquier skin)
+// El toque de cada mejora (para que se siga viendo qué mejora llevas con cualquier skin)
 const ACENTO_MEJORA = {
   normal: {}, rojo: { L: '#FF2B2B', Y: '#FFC43D' }, francotirador: { Y: '#FF2B2B', L: '#33D6E6' },
   acorazado: { grueso: '#A9A3C2' }, espada: { contorno: '#C77DFF' },
 };
-const hojasExtra = {};   // skin → variante → [hojas por fase]
+const hojasExtra = {};   // skin -> variante -> [hojas por fase]
 function construirExtras() {
   let d;
   try {
@@ -89,7 +91,7 @@ function construirExtras() {
     d = base.getContext('2d').getImageData(0, 0, 192, 24).data;
   } catch (err) { return; }
   const opaco = (x, y) => x >= 0 && y >= 0 && x < 192 && y < 24 && d[(y * 192 + x) * 4 + 3] > 0;
-  // fila de arriba de la barriga en cada fotograma (para la placa del sheriff)
+  // fila de arriba de la barriga en cada fotograma (para colocar la placa del sheriff)
   const topeBarriga = [...Array(8)].map((_, f) => { for (let y = 0; y < 24; y++) for (let x = f * 24; x < f * 24 + 24; x++) if (d[(y * 192 + x) * 4 + 3] && hex(d, (y * 192 + x) * 4) === '2C264A') return y; return 99; });
   for (const [id, sk] of Object.entries(EXTRA)) {
     hojasExtra[id] = {};
@@ -114,10 +116,10 @@ function construirExtras() {
               if (!vecinos.length) continue;
               if (ac.grueso && vecinos.some(([dx, dy]) => hex(d, ((y + dy) * 192 + x + dx) * 4) === 'C8F135')) pintar(x, y, ac.grueso);
               else if (ac.contorno && (x + y + fase) % 3) pintar(x, y, ac.contorno);
-              else if (sk.contorno) pintar(x, y, sk.contorno);
+              else if (sk.contorno) pintar(x, y, typeof sk.contorno === 'function' ? sk.contorno(fase) : sk.contorno);
             }
           }
-          if (glitch) {   // fallo de pantalla: franjas desplazadas y fantasma magenta/cian
+          if (glitch) {   // fallo de pantalla: franjas desplazadas y un fantasma magenta/cian
             const copia = crearCapa(192, 24, h => h.drawImage(g.canvas, 0, 0));
             g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.55;
             g.drawImage(copia, fase === 4 ? 1 : -1, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
@@ -138,10 +140,11 @@ function construirSkinsJugador() { construirPrime(); construirExtras(); }
 if (spriteBit.complete && spriteBit.naturalWidth) construirSkinsJugador();
 spriteBit.addEventListener('load', construirSkinsJugador);
 
-// Fase de la hoja de una skin con animación (fuego que sube, fallos de ROOT de vez en cuando)
+// Fase de la hoja en las skins animadas (el fuego que sube, los fallos de ROOT de vez en cuando)
 function faseExtra(id, t) {
   if (id === 'firewall') return Math.floor(t * 10) % 6;
   if (id === 'root') { const c = t % 2.4; return c < 0.08 ? 4 : c < 0.16 ? 5 : Math.floor(t * 2) % 4; }
+  if (id === 'overclock') return Math.floor(t * 8) % 4;
   return 0;
 }
 // Accesorios por delante (sombrero, llamas, corona) con una función put(x, y, w, h, color) en coordenadas del sprite
@@ -152,6 +155,10 @@ function accesorioDelante(id, put, cab, t) {
   }
   if (id === 'sheriff') {
     put(8, cab, 8, 3, '#7A4A1A'); put(8, cab + 2, 8, 1, '#FFC43D'); put(5, cab + 3, 14, 1, '#5A3410'); put(9, cab, 1, 1, '#9A6A2A');
+  }
+  if (id === 'overclock' && Math.floor(t * 7) % 3 === 0) {   // chispas sobre la cabeza
+    const k = Math.floor(t * 13) % 3;
+    put(7 + k * 4, cab - 2, 1, 2, '#FFC43D'); put(8 + k * 4, cab - 3, 1, 1, '#FFFFFF');
   }
   if (id === 'firewall') {
     for (let x = 8; x <= 15; x++) {   // llamas que bailan: base amarilla, cuerpo naranja y punta roja
@@ -164,7 +171,7 @@ function accesorioDelante(id, put, cab, t) {
   }
 }
 
-// ---- Skins desbloqueadas y elegida ----
+// ---- Skins desbloqueadas y la elegida ----
 let skinsDesbloqueadas = ['clasico'], skinElegida = 'clasico';
 try {
   const guardadas = JSON.parse(localStorage.getItem('bit-skins') || 'null');
@@ -173,7 +180,7 @@ try {
 } catch (err) {}
 function guardarSkins() {
   try { localStorage.setItem('bit-skins', JSON.stringify({ desbloqueadas: skinsDesbloqueadas, elegida: skinElegida })); } catch (err) {}
-  sincronizarCuenta();   // cuenta.js: con sesión, la skin elegida se guarda en la nube
+  sincronizarCuenta();   // cuenta.js: si hay sesión, la skin elegida se guarda en la nube
 }
 const usaPrime = () => skinElegida === 'prime' && !!hojasPrime.normal;
 const variantePrime = () => PRIME[mejora ? SKIN_DE_MEJORA[mejora] : 'normal'] ? (mejora ? SKIN_DE_MEJORA[mejora] : 'normal') : 'normal';
@@ -187,12 +194,12 @@ function hojaBit(skin) {
   return (hojasPrime[skin] || hojasPrime.normal)[fase];
 }
 
-// Capa (detrás del cuerpo) y corona (encima), en coordenadas del sprite; pixelBit voltea solo
+// Capa (detrás del cuerpo) y corona (encima), en coordenadas del sprite; pixelBit ya le da la vuelta
 function primeDetras(px, py, cab) {
   if (!usaPrime()) return;
   const p = PRIME[variantePrime()], vuelo = Math.min(3, Math.floor(Math.abs(bit.vx) / 45)), ola = Math.floor(tiempo * 10) % 2;
   for (let k = 0; k < 9; k++) {
-    const atras = Math.min(vuelo, Math.floor(k / 2));   // al correr, la capa ondea hacia atrás
+    const atras = Math.min(vuelo, Math.floor(k / 2));   // al correr la capa ondea hacia atrás
     const ancho = 2 + Math.min(2, Math.floor(k / 3));    // más ancha abajo
     pixelBit(px, py, 7 - ancho - atras, cab + 8 + k + (k > 5 ? ola : 0), ancho, 1, p.capa[0]);
     pixelBit(px, py, 7 - ancho - atras, cab + 8 + k + (k > 5 ? ola : 0), 1, 1, p.capa[1]);   // borde oscuro
@@ -232,7 +239,7 @@ function efectoPrime(tipo) {
   }
 }
 
-// ---- Panel SKINS (menú): vista previa, elegir, canjear códigos y salón de la fama ----
+// ---- Panel SKINS del menú: vista previa, elegir, canjear códigos y salón de la fama ----
 const panelSkins = document.getElementById('panelSkins');
 const mensajeCanje = document.getElementById('mensajeCanje');
 const skinsAbierto = () => !panelSkins.hidden;
@@ -248,11 +255,14 @@ const estrellasTotales = () => (typeof totalEstrellas === 'function' ? totalEstr
 function comprobarSkinsEstrellas() {
   let nuevas = false;
   for (const s of SKINS_JUGADOR) if (s.estrellas && estrellasTotales() >= s.estrellas && !skinsDesbloqueadas.includes(s.id)) { skinsDesbloqueadas.push(s.id); nuevas = true; }
+  // OVERCLOCK: por terminar cualquier mundo en Difícil
+  if ((logros.dificil1 || logros.dificil2) && !skinsDesbloqueadas.includes('overclock')) { skinsDesbloqueadas.push('overclock'); nuevas = true; }
   if (nuevas) guardarSkins();
 }
 function textoBloqueo(s) {
   if (s.estrellas) return 'Se desbloquea al conseguir ' + s.estrellas + ' ★ en total.';
   if (s.regalo === 'google') return 'Regalo por entrar con tu cuenta de Google.';
+  if (s.logro === 'dificil') return 'Termina un mundo en DIFÍCIL para conseguirla.';
   return 'Skin exclusiva. Se desbloquea con un código.';
 }
 function pintarTarjetasSkins() {
@@ -260,7 +270,7 @@ function pintarTarjetasSkins() {
   document.getElementById('tarjetasSkin').innerHTML = SKINS_JUGADOR.map(s => {
     const tiene = skinsDesbloqueadas.includes(s.id), usada = skinElegida === s.id;
     const google = !tiene && s.regalo === 'google' && cuenta.clientId && !cuenta.sesion;
-    const etiqueta = !tiene && s.estrellas ? '<i>★ ' + s.estrellas + '</i>' : !tiene && s.regalo ? '<i>G</i>' : '';
+    const etiqueta = !tiene && s.estrellas ? '<i>★ ' + s.estrellas + '</i>' : !tiene && s.regalo ? '<i>G</i>' : !tiene && s.logro ? '<i>DIF</i>' : '';
     return '<div class="tarjeta-skin' + (usada ? ' elegida' : '') + (tiene ? '' : ' bloqueada') + '">' + etiqueta +
       '<canvas width="40" height="40" data-skin="' + s.id + '" aria-hidden="true"></canvas>' +
       '<b>' + s.nombre + '</b><small>' + (tiene ? s.texto : textoBloqueo(s)) + '</small>' +
@@ -280,7 +290,7 @@ document.getElementById('tarjetasSkin').addEventListener('click', e => {
   medir('skin_elegida', { skin: skinElegida });
 });
 
-// Dibuja una skin en un lienzo de 40×40 (paneles y avisos); bloqueada = silueta con «?»
+// Dibuja una skin en un lienzo de 40x40 (para paneles y avisos); si está bloqueada sale la silueta con "?"
 function dibujarSkinMini(g, id, tiene, t) {
   const fot = [0, 0, 4, 4][Math.floor(t * 4) % 4];
   g.imageSmoothingEnabled = false; g.clearRect(0, 0, 40, 40);
@@ -308,10 +318,10 @@ function pintarVistasSkins() {
   requestAnimationFrame(pintarVistasSkins);
 }
 
-// ---- Aviso «¡SKIN RECIBIDA!»: sale en el menú cuando llega una skin nueva (regalo, estrellas o código) ----
+// ---- Aviso de "¡SKIN RECIBIDA!": sale en el menú cuando te llega una skin nueva (regalo, estrellas o código) ----
 let skinsAnunciadas = null;
 try { skinsAnunciadas = JSON.parse(localStorage.getItem('bit-skins-anunciadas') || 'null'); } catch (err) {}
-if (!Array.isArray(skinsAnunciadas)) skinsAnunciadas = [...skinsDesbloqueadas];   // lo que ya tenías no se anuncia
+if (!Array.isArray(skinsAnunciadas)) skinsAnunciadas = [...skinsDesbloqueadas];   // lo que ya tenías no se vuelve a anunciar
 function marcarAnunciadas(ids) {
   skinsAnunciadas = [...new Set([...skinsAnunciadas, ...ids])];
   try { localStorage.setItem('bit-skins-anunciadas', JSON.stringify(skinsAnunciadas)); } catch (err) {}
@@ -325,7 +335,7 @@ function anunciarSkinsNuevas() {
   document.getElementById('listaNovedades').innerHTML = nuevas.map(id => {
     const s = SKINS_JUGADOR.find(x => x.id === id);
     const motivo = s.regalo === 'google' ? 'Gracias por entrar con tu cuenta de Google. Ya es tuya y se queda guardada en tu cuenta.'
-      : s.estrellas ? 'Has conseguido ' + s.estrellas + ' estrellas.' : '';
+      : s.estrellas ? 'Has conseguido ' + s.estrellas + ' estrellas.' : s.logro ? '¡Has terminado un mundo en DIFÍCIL!' : '';
     return '<div class="aviso-nov skin-recibida"><canvas width="40" height="40" data-anuncio="' + id + '" aria-hidden="true"></canvas>' +
       '<div><b>¡SKIN RECIBIDA!</b><h2>' + s.nombre + '</h2><p>' + motivo + ' ' + s.texto + '</p>' +
       '<p><button class="boton" type="button" data-accion="usar-skin" data-id="' + id + '">USAR AHORA</button></p></div></div>';
@@ -374,7 +384,7 @@ document.getElementById('formCodigo').addEventListener('submit', async e => {
     const d = await r.json().catch(() => ({}));
     if (!r.ok || !d.skin) { mensajeCanje.textContent = d.error || 'No se ha podido canjear.'; return; }
     if (!skinsDesbloqueadas.includes(d.skin)) skinsDesbloqueadas.push(d.skin);
-    try {   // se recuerda el código para pasarlo a la cuenta si el jugador entra más tarde
+    try {   // me guardo el código para pasarlo a la cuenta si el jugador entra más tarde
       const cods = JSON.parse(localStorage.getItem('bit-codigos') || '[]');
       if (!cods.includes(codigo)) localStorage.setItem('bit-codigos', JSON.stringify([...cods, codigo].slice(-20)));
     } catch (err) {}

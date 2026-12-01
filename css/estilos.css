@@ -340,3 +340,63 @@ html.app .aviso-girar{display:none!important}
 #nombreRanking.sacude{animation:sacudeNombre .35s}
 @keyframes sacudeNombre{20%,60%{transform:translateX(calc(var(--s)*-2px))}40%,80%{transform:translateX(calc(var(--s)*2px))}}
 @media (prefers-reduced-motion: reduce){#nombreRanking.sacude{animation:none}}
+.ajustes .cabecera #salirNivel{margin-left:auto}
+
+/* Intro del Mundo 2: caja de texto sobre un cielo de nubes */
+.intro-mundo{background:linear-gradient(180deg,#232955 0%,#141832 100%);overflow:hidden}
+.intro-mundo>*{position:relative}
+.nubes-intro{position:absolute!important;inset:0;pointer-events:none}
+.nubes-intro i{position:absolute;display:block;height:calc(var(--s)*10px);background:rgba(201,214,255,.10);
+  box-shadow:calc(var(--s)*8px) calc(var(--s)*-6px) 0 rgba(201,214,255,.10);width:calc(var(--s)*46px);animation:nubeIntro 26s linear infinite}
+.nubes-intro i:nth-child(1){top:12%;left:-20%}
+.nubes-intro i:nth-child(2){top:34%;left:-40%;animation-duration:34s;animation-delay:-12s}
+.nubes-intro i:nth-child(3){top:62%;left:-30%;animation-duration:30s;animation-delay:-6s}
+.nubes-intro i:nth-child(4){top:84%;left:-25%;animation-duration:38s;animation-delay:-20s}
+@keyframes nubeIntro{to{transform:translateX(calc(var(--s)*420px))}}
+.etiqueta-mundo{display:inline-block;margin:0 auto;padding:0 calc(var(--s)*3px);background:var(--cian);color:var(--noche);
+  font-family:Anton,Impact,sans-serif;letter-spacing:.12em;font-size:max(11px,calc(var(--s)*5px))}
+.intro-mundo h1{color:#E6ECFF;text-shadow:calc(var(--s)*2px) calc(var(--s)*2px) 0 var(--cian);margin:calc(var(--s)*1px) 0}
+#lienzoIntro{display:block;margin:calc(var(--s)*2px) auto;width:calc(var(--s)*160px);height:calc(var(--s)*56px);image-rendering:pixelated;
+  box-shadow:0 0 0 calc(var(--s)*1px) rgba(201,214,255,.5)}
+.caja-intro{max-width:calc(var(--s)*240px);margin:calc(var(--s)*3px) auto;padding:calc(var(--s)*4px) calc(var(--s)*6px);text-align:left;
+  background:rgba(18,15,31,.82);border:calc(var(--s)*1px) solid #C9D6FF;box-shadow:calc(var(--s)*3px) calc(var(--s)*3px) 0 var(--cian)}
+#textoIntro{margin:0;line-height:1.45;min-height:5.8em;font-size:max(12px,calc(var(--s)*5px))}
+#textoIntro span{opacity:0}
+#textoIntro span.v{opacity:1}
+#textoIntro b{color:var(--cian)}
+
+/* Rankings: pestañas, insignia de Difícil y colores propios de Supervivencia */
+.tableros{display:flex;flex-wrap:wrap;gap:calc(var(--s)*2px);justify-content:center;margin:calc(var(--s)*2px) 0}
+.tableros .boton{padding:calc(var(--s)*1px) calc(var(--s)*3px);font-size:max(11px,calc(var(--s)*4.2px))}
+.tableros .boton[aria-pressed="true"]{background:var(--lima);color:var(--noche)}
+.tableros .boton.surv[aria-pressed="true"]{background:var(--rojoVivo,#FF2B2B);color:var(--crema)}
+.insignia-dificil{display:inline-block;padding:0 calc(var(--s)*1px);background:var(--dorado);color:var(--noche);font-size:.72em;
+  font-family:Anton,Impact,sans-serif;letter-spacing:.05em;vertical-align:.1em}
+.ranking.supervivencia tbody tr:nth-child(odd){background:rgba(122,22,38,.55)}
+.ranking.supervivencia td{color:#FFD9C9}
+.ranking.supervivencia tr.nuevo td{color:var(--dorado)}
+.ranking.supervivencia th{color:#FF8C6B}
+#panelRanking.supervivencia{background:linear-gradient(180deg,#2A0C16,#120F1F);box-shadow:inset 0 0 0 calc(var(--s)*1px) #E8323C}
+#panelRanking.supervivencia h1{color:#FF5A3D}
+.tipo-ranking.supervivencia{color:#FF5A3D}
+
+/* Tarjetas de mundo (botones) y selector de dificultad */
+button.mundo{font:inherit;color:inherit;border:0;cursor:pointer;background:transparent}
+button.mundo:disabled{cursor:default}
+button.mundo:not(:disabled):hover{box-shadow:0 0 0 calc(var(--s)*1px) var(--cian)}
+.mundo .info{font-size:max(11px,calc(var(--s)*4.5px));color:var(--gris)}
+.mundo.activo .info{color:var(--crema)}
+.dificultad{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:calc(var(--s)*2px);margin-top:calc(var(--s)*3px)}
+.dificultad .boton{padding:calc(var(--s)*1px) calc(var(--s)*3px);font-size:max(11px,calc(var(--s)*4.5px))}
+.dificultad .boton[aria-pressed="true"]{background:var(--lima);color:var(--noche)}
+.dificultad .boton.surv[aria-pressed="true"]{background:#E8323C;color:var(--crema)}
+.dificultad small{flex-basis:100%;text-align:center;color:var(--gris);font-size:max(10px,calc(var(--s)*3.8px))}
+
+/* Menú más compacto: tarjetas de mundo de dos líneas */
+.mundo .total-estrellas{display:none!important}
+.mundo{padding:calc(var(--s)*2px) calc(var(--s)*6px);gap:0}
+.mundo b{font-size:max(13px,calc(var(--s)*7px))}
+.mundo .info em{font-style:normal;color:var(--dorado)}
+#panelInicio .titulo{margin-bottom:0}
+#panelInicio .selector{margin-top:calc(var(--s)*2px)}
+@media (max-height:420px){.dificultad small{display:none}#panelInicio .titulo{font-size:max(26px,calc(var(--s)*16px))}}

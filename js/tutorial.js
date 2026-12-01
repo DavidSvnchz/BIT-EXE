@@ -1,11 +1,9 @@
-// ==========================================================================
-// TUTORIAL — el nivel 1-1 enseña a jugar mientras juegas.
-// - Carteles «!» clavados en el escenario; al acercarte, aparece una pista arriba.
-// - El texto cambia según el dispositivo: teclas (con tus controles) en PC, botones del mando si juegas
-//   con mando y botones táctiles en el móvil.
-// - En el móvil, con la pantalla en vertical, el juego se pausa y sale el aviso de girar.
-// Usa: estado.js, mando.js (teclaDe: tecla o botón del mando), tactil.js (modoTactil), dibujo.js (ctx).
-// ==========================================================================
+// Tutorial: el nivel 1-1 te enseña a jugar mientras juegas.
+// Hay carteles "!" clavados en el escenario y al acercarte sale una pista arriba.
+// El texto cambia según el dispositivo: en el PC habla de teclas (las tuyas), de los botones del mando si juegas
+// con mando y de los botones táctiles en el móvil.
+// En el móvil, si pones la pantalla en vertical, el juego se pausa y sale el aviso de girarlo.
+// Tira de estado.js, mando.js (teclaDe: tecla o botón del mando), tactil.js (modoTactil) y dibujo.js (ctx).
 
 const PISTAS_NIVEL1 = [
   { col: 3,  pc: () => 'MUÉVETE CON <b>' + teclaDe('izq') + '</b> Y <b>' + teclaDe('der') + '</b>', movil: () => 'MUÉVETE CON LA <b>CRUCETA</b>' },
@@ -13,12 +11,12 @@ const PISTAS_NIVEL1 = [
   { col: 15, pc: () => '¡<b>PINCHOS</b>! CADA GOLPE TE QUITA UNA RAYA DE BATERÍA', movil: null },
   { col: 21, pc: () => 'DISPARA A LOS VIRUS CON <b>' + teclaDe('disparar') + '</b>', movil: () => 'DISPARA A LOS VIRUS CON <b>B</b>' },
   { col: 27, pc: () => 'COGE <b>MONEDAS</b>: CADA 50, UNA RAYA DE BATERÍA MÁS', movil: null },
-  { col: -7, pc: () => 'LLEGA A LA <b>MEDALLA</b> PARA LIMPIAR EL NIVEL', movil: null },   // −7 = 7 casillas antes de la medalla
+  { col: -7, pc: () => 'LLEGA A LA <b>MEDALLA</b> PARA LIMPIAR EL NIVEL', movil: null },   // -7 = 7 casillas antes de la medalla
 ];
 const elPista = document.getElementById('pista');
 let carteles = [];   // [{ c, f, pista }] del nivel cargado
 
-// Se llama al cargar un nivel: coloca los carteles sobre el suelo (solo en el 1-1)
+// Se llama al cargar un nivel y coloca los carteles sobre el suelo (solo en el 1-1)
 function prepararTutorial(indice) {
   carteles = [];
   elPista.hidden = true;
@@ -28,7 +26,7 @@ function prepararTutorial(indice) {
   for (const p of PISTAS_NIVEL1) {
     const c = p.col < 0 ? colMedalla + p.col : p.col;
     let f = 0;
-    while (f < filas && !esSolida(c, f)) f++;   // primera casilla sólida desde arriba
+    while (f < filas && !esSolida(c, f)) f++;   // la primera casilla sólida empezando desde arriba
     carteles.push({ c, f: f - 1, pista: p });
   }
 }
@@ -53,10 +51,10 @@ function dibujarCarteles(cx, cy) {
     ctx.fillStyle = PAL.tinta2; ctx.fillRect(x, y, 8, 8);                 // tablero
     const brillo = Math.floor(tiempo * 3 + k.c) % 2;
     ctx.fillStyle = brillo ? PAL.dorado : PAL.crema;
-    ctx.fillRect(x + 3, y + 1, 2, 4); ctx.fillRect(x + 3, y + 6, 2, 1);   // «!»
+    ctx.fillRect(x + 3, y + 1, 2, 4); ctx.fillRect(x + 3, y + 6, 2, 1);   // el "!"
   }
 }
 
-// ---------- Móvil en vertical: pausa ----------
+// ---- Móvil en vertical: pausa ----
 const vertical = matchMedia('(orientation: portrait)');
 const enVertical = () => modoTactil && vertical.matches;

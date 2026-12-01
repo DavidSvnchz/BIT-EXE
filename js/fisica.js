@@ -1,13 +1,9 @@
-// ==========================================================================
-// FÍSICA — casillas y colisiones.
-// casilla(c, f) lee el mapa; moverX/moverY mueven cualquier cosa con x, y, w, h sin atravesar el suelo;
-// solapan() comprueba si dos cajas se tocan; estallido() lanza partículas.
-// Usa: estado.js (mapa), configuracion.js.
-// ==========================================================================
+// Física: casillas y colisiones.
+// casilla(c, f) lee el mapa, moverX/moverY mueven cualquier cosa que tenga x, y, w, h sin atravesar el suelo,
+// solapan() mira si dos cajas se tocan y estallido() suelta partículas.
+// Tira de estado.js (el mapa) y configuracion.js.
 
-// ============================================================
-// FÍSICA, COLISIONES Y ACCIONES DE BIT
-// ============================================================
+// ---- Física, colisiones y acciones de Bit ----
 function casilla(c, f) {
   if (c < 0 || c >= cols) return SUELO;
   if (f < 0 || f >= filas) return AIRE;
@@ -16,7 +12,7 @@ function casilla(c, f) {
 const esSolida = (c, f) => casilla(c, f) === SUELO;
 const solapan = (a, x, y, w, h) => a.x < x + w && a.x + a.w > x && a.y < y + h && a.y + a.h > y;
 
-// Mueven cualquier cosa con x, y, w, h. Devuelven true si chocan.
+// Mueven cualquier cosa que tenga x, y, w, h. Devuelven true si chocan.
 function moverX(j, dx) {
   j.x += dx;
   const f0 = Math.floor(j.y / T), f1 = Math.floor((j.y + j.h - 0.01) / T);
@@ -50,7 +46,7 @@ function estallido(x, y, color, n = 10, vel = 60) {
   }
 }
 
-// Polvo al saltar y al aterrizar: nubecillas que salen a los lados y apenas caen
+// Polvo al saltar y al aterrizar: nubecitas que salen hacia los lados y casi no caen
 function polvo(x, y, n = 5) {
   for (let i = 0; i < n; i++) {
     const lado = i % 2 ? 1 : -1;
@@ -58,7 +54,7 @@ function polvo(x, y, n = 5) {
       t: 0, vida: 0.25 + Math.random() * 0.15, color: i % 3 ? PAL.gris : PAL.crema, peso: 20 });
   }
 }
-// Restos de un virus eliminado: trozos de 3 píxeles que saltan y caen
+// Restos de un virus eliminado: trocitos de 3 píxeles que saltan y caen
 function restos(x, y) {
   for (let i = 0; i < 6; i++) {
     const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.2, v = 70 + Math.random() * 60;

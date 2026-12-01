@@ -1,21 +1,19 @@
-// ==========================================================================
-// TÁCTIL — controles para móvil, que aparecen solos si el juego se abre en un
-// dispositivo táctil (o en cuanto se toca la pantalla).
-// - Cruceta a la izquierda: ◀ ▶ moverse (doble toque = teletransporte con la espada),
-//   ▲ saltar, ▼ coger objeto. Se puede deslizar el dedo entre direcciones.
-// - Botones a la derecha: A saltar, B atacar y ⇄ cambiar de arma (solo con la espada).
-// - Zonas de toque grandes: toda la mitad izquierda cuenta como cruceta y toda la derecha como
-//   botones (el más cercano al dedo), para que un toque un poco desviado no se pierda.
-// - Un toque en la pantalla hace lo mismo que «pulsa una tecla» en los menús.
-// En PC no se muestra nada de esto y el juego funciona igual que antes.
-// Usa: controles.js (pulsadas, pedidas, registrarToque), partida.js (alPulsar), estado.js.
-// ==========================================================================
+// Táctil: los controles para el móvil. Salen solos si el juego se abre en un
+// dispositivo táctil (o en cuanto tocas la pantalla).
+// Cruceta a la izquierda: izquierda/derecha para moverse (doble toque = teletransporte con la espada),
+// arriba para saltar y abajo para coger objetos. Se puede deslizar el dedo de una dirección a otra.
+// Botones a la derecha: A salta, B ataca y ⇄ cambia de arma (solo con la espada).
+// Las zonas de toque son grandes: toda la mitad izquierda cuenta como cruceta y toda la derecha como
+// botones (vale el más cercano al dedo), así un toque un poco desviado no se pierde.
+// En los menús, tocar la pantalla hace lo mismo que "pulsa una tecla".
+// En el PC no sale nada de esto y el juego funciona igual que antes.
+// Tira de controles.js (pulsadas, pedidas, registrarToque), partida.js (alPulsar) y estado.js.
 
 const esMovil = matchMedia('(hover: none) and (pointer: coarse)').matches;
 const tactil = document.getElementById('tactil');
 let modoTactil = false;
 
-// Texto de los avisos «pulsa una tecla» (partida.js lo lee al terminar un nivel)
+// Texto de los avisos de "pulsa una tecla" (partida.js lo lee al terminar un nivel)
 window.PULSA_TXT = 'PULSA UNA TECLA';
 
 function activarTactil() {
@@ -29,7 +27,7 @@ function activarTactil() {
 }
 if (esMovil) activarTactil();
 
-// Pulsar y soltar una acción desde un control táctil (igual que una tecla)
+// Pulsar y soltar una acción desde un control táctil (igual que con una tecla)
 function accionTactil(accion, abajo) {
   if (abajo) {
     if (!pulsadas.has(accion)) { pedidas.add(accion); registrarToque(accion); }
@@ -40,9 +38,9 @@ function accionTactil(accion, abajo) {
 }
 
 // ---- Zonas de toque grandes ----
-// Toda la mitad izquierda es cruceta y toda la mitad derecha son botones (menos una franja arriba,
-// para el marcador). Así un toque que cae medio centímetro fuera del dibujo sigue contando.
-// Cada dedo se sigue por separado: se puede mover y saltar/atacar a la vez.
+// Toda la mitad izquierda es cruceta y toda la derecha son botones (menos una franja arriba,
+// para el marcador). Así, si el dedo cae medio centímetro fuera del dibujo, el toque sigue contando.
+// Cada dedo va por separado, para poder moverse y saltar o atacar a la vez.
 const cruceta = document.getElementById('cruceta');
 const zonaIzq = document.getElementById('zonaIzq'), zonaDer = document.getElementById('zonaDer');
 let accionesCruceta = new Set();
@@ -53,7 +51,7 @@ function direccionesCruceta(e) {
   let dx = (e.clientX - (r.left + r.width / 2)) / (r.width / 2);
   let dy = (e.clientY - (r.top + r.height / 2)) / (r.height / 2);
   const largo = Math.hypot(dx, dy);
-  if (largo > 1) { dx /= largo; dy /= largo; }   // fuera de la cruceta cuenta solo la dirección
+  if (largo > 1) { dx /= largo; dy /= largo; }   // fuera de la cruceta solo cuenta la dirección
   const nuevas = new Set();
   if (largo < 0.18) return nuevas;               // en el centro: nada
   if (dx < -0.38) nuevas.add('izq');
@@ -71,7 +69,7 @@ function actualizarCruceta(nuevas) {
 zonaIzq.addEventListener('pointerdown', e => {
   e.preventDefault();
   try { zonaIzq.setPointerCapture(e.pointerId); } catch (err) {}
-  dedosCruceta.clear(); dedosCruceta.add(e.pointerId);   // el último dedo manda
+  dedosCruceta.clear(); dedosCruceta.add(e.pointerId);   // manda el último dedo
   actualizarCruceta(direccionesCruceta(e));
 });
 zonaIzq.addEventListener('pointermove', e => { if (dedosCruceta.has(e.pointerId)) actualizarCruceta(direccionesCruceta(e)); });
@@ -79,16 +77,16 @@ for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture']) {
   zonaIzq.addEventListener(tipo, e => { if (dedosCruceta.delete(e.pointerId)) actualizarCruceta(new Set()); });
 }
 
-// Botones: cada dedo activa el botón visible más cercano (y cambia si se desliza hasta otro)
+// Botones: cada dedo activa el botón visible más cercano (y cambia si lo deslizas hasta otro)
 const botonesT = [...document.querySelectorAll('.btn-t')];
-const dedosBoton = new Map();   // pointerId → botón
+const dedosBoton = new Map();   // pointerId -> botón
 function botonMasCercano(e) {
   let mejor = null, dist = Infinity;
   for (const b of botonesT) {
     if (b.hidden) continue;
     const r = b.getBoundingClientRect();
     let d = Math.hypot(e.clientX - (r.left + r.width / 2), e.clientY - (r.top + r.height / 2));
-    if (b.classList.contains('mini')) { if (d > r.width * 0.9) continue; d *= 0.8; }   // ⇄ solo si se toca cerca
+    if (b.classList.contains('mini')) { if (d > r.width * 0.9) continue; d *= 0.8; }   // el ⇄ solo si tocas cerca
     if (d < dist) { dist = d; mejor = b; }
   }
   return mejor;
@@ -111,7 +109,7 @@ zonaDer.addEventListener('pointermove', e => {
   if (!antes) return;
   const ahora = botonMasCercano(e);
   if (!ahora || ahora === antes) return;
-  // cambia solo si el dedo está claramente más cerca del otro (evita parpadeos en la frontera)
+  // solo cambia si el dedo está claramente más cerca del otro (si no, parpadea en la frontera)
   const centro = b => { const r = b.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
   const [ax, ay] = centro(antes), [bx, by] = centro(ahora);
   if (Math.hypot(e.clientX - bx, e.clientY - by) + 18 > Math.hypot(e.clientX - ax, e.clientY - ay)) return;
@@ -127,7 +125,7 @@ for (const tipo of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     usarBoton(b, false);
   });
 }
-// Al salir de la partida (pausa, menú…) se sueltan todos los dedos
+// Al salir de la partida (pausa, menú...) se sueltan todos los dedos
 function soltarTodoTactil() {
   dedosCruceta.clear(); actualizarCruceta(new Set());
   for (const b of new Set(dedosBoton.values())) { b.classList.remove('activo'); accionTactil(b.dataset.accion, false); }
@@ -136,12 +134,12 @@ function soltarTodoTactil() {
 
 // ---- Toques fuera de los controles: empezar, continuar y pasar de nivel ----
 addEventListener('touchstart', e => {
-  window.__ultimoTactil = performance.now();   // para ignorar el clic de ratón que el navegador simula
+  window.__ultimoTactil = performance.now();   // para no hacer caso del clic de ratón que simula el navegador
   activarTactil();
   if (e.target.closest('.tactil, button, input, form, table, .ajustes, a')) return;
   if (ajustesAbiertos()) return;
   if (estado !== 'jugando') {
-    // En el móvil, intenta pantalla completa en horizontal (si el navegador lo permite)
+    // En el móvil intento ponerlo a pantalla completa en horizontal (si el navegador deja)
     try {
       const raiz = document.documentElement;
       if (!document.fullscreenElement && raiz.requestFullscreen) {
@@ -152,10 +150,10 @@ addEventListener('touchstart', e => {
   }
 }, { passive: true });
 
-// Evita el desplazamiento y el zoom con el dedo mientras se juega
+// Que no se desplace ni haga zoom con el dedo mientras juegas
 document.addEventListener('touchmove', e => { if (modoTactil && !e.target.closest('.panel')) e.preventDefault(); }, { passive: false });
 
-// Los controles solo se ven durante la partida; ⇄ solo con la espada frame
+// Los controles solo se ven durante la partida, y el ⇄ solo con la espada frame
 function pintarTactil() {
   if (modoTactil) {
     const oculto = estado !== 'jugando' || ajustesAbiertos() || pausado;

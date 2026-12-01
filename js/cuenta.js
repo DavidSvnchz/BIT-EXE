@@ -1,13 +1,11 @@
-// ==========================================================================
-// CUENTA — «Entrar con Google» (opcional) para guardar el progreso y las skins en la nube.
-// - Sin cuenta, el juego funciona igual que siempre (todo en el navegador).
-// - Con cuenta: nivel desbloqueado, estrellas, récords y skins se guardan en el servidor
-//   (api/cuenta.js) y se recuperan en cualquier dispositivo, aunque se borren los datos.
-// - Las skins de la cuenta solo las añade el servidor (códigos canjeados o regaladas a mano):
-//   una skin exclusiva no se pierde ni se puede falsificar.
-// - El botón solo aparece si el servidor tiene configurado GOOGLE_CLIENT_ID.
-// Usa: estado.js, progreso.js (estrellas, records), skins.js, interfaz.js, analitica.js.
-// ==========================================================================
+// Cuenta: "Entrar con Google" (es opcional) para guardar el progreso y las skins en la nube.
+// Sin cuenta el juego funciona como siempre, con todo guardado en el navegador.
+// Con cuenta, el nivel desbloqueado, las estrellas, los récords y las skins se guardan en el servidor
+// (api/cuenta.js) y se recuperan desde cualquier dispositivo aunque borres los datos.
+// Las skins de la cuenta solo las puede añadir el servidor (por un código canjeado o porque las regalo a mano),
+// así una skin exclusiva ni se pierde ni se puede falsificar.
+// El botón solo sale si el servidor tiene configurado GOOGLE_CLIENT_ID.
+// Tira de estado.js, progreso.js (estrellas y récords), skins.js, interfaz.js y analitica.js.
 
 const panelCuenta = document.getElementById('panelCuenta');
 const cuentaAbierta = () => !panelCuenta.hidden;
@@ -18,11 +16,11 @@ function apiCuenta(datos) {
   return fetch('/api/cuenta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(datos) })
     .then(async r => { const d = await r.json().catch(() => ({})); if (!r.ok) { const e = new Error(d.error || 'error'); e.estado = r.status; throw e; } return d; });
 }
-// Progreso local que se manda al servidor (el servidor se queda siempre con lo mejor)
+// Progreso local que mando al servidor (el servidor se queda siempre con lo mejor)
 function progresoLocal() {
-  return { nivelMaximo, estrellas, records, elegida: skinElegida };
+  return { nivelMaximo, estrellas, records, logros, elegida: skinElegida };
 }
-// Aplica en el juego el perfil que devuelve el servidor
+// Pone en el juego el perfil que devuelve el servidor
 function aplicarPerfil(p) {
   cuenta.perfil = p;
   nivelMaximo = Math.max(nivelMaximo, Math.min(NIVELES.length - 1, p.nivelMaximo || 0));
@@ -30,6 +28,11 @@ function aplicarPerfil(p) {
   for (const [k, m] of Object.entries(p.estrellas || {})) estrellas[k] = (estrellas[k] || 0) | m;
   for (const [k, s] of Object.entries(p.records || {})) records[k] = records[k] ? Math.min(records[k], s) : s;
   guardarJSON('bit-estrellas', estrellas); guardarJSON('bit-tiempos', records);
+  const antes = nivelMaximo;
+  abrirMundosSuperados();   // progreso.js: el que se pasó el 1-20 en la v20 tiene el Mundo 2 abierto
+  if (nivelMaximo > antes) sincronizarCuenta();
+  for (const [k, v] of Object.entries(p.logros || {})) if (v === true) logros[k] = true;
+  guardarJSON('bit-logros', logros);
   skinsDesbloqueadas = [...new Set(['clasico', ...skinsDesbloqueadas, ...(p.skins || [])])];
   if (p.elegida && skinsDesbloqueadas.includes(p.elegida)) skinElegida = p.elegida;
   try { localStorage.setItem('bit-skins', JSON.stringify({ desbloqueadas: skinsDesbloqueadas, elegida: skinElegida })); } catch (err) {}
@@ -39,7 +42,7 @@ function aplicarPerfil(p) {
   pintarCuenta();
 }
 
-// Guardado automático (al acabar un nivel, elegir skin…), agrupado para no repetir llamadas
+// Guardado automático (al acabar un nivel, al elegir skin...), agrupado para no hacer llamadas de más
 let esperaGuardar = null;
 function sincronizarCuenta() {
   if (!cuenta.sesion) return;
@@ -59,7 +62,7 @@ async function entrarConGoogle(credential) {
     cuenta.sesion = d.sesion;
     try { localStorage.setItem('bit-sesion', d.sesion); } catch (err) {}
     aplicarPerfil(d.perfil);
-    // códigos canjeados antes de tener cuenta: se pasan a la cuenta
+    // los códigos que canjeaste antes de tener cuenta se pasan a la cuenta
     let codigos = [];
     try { codigos = JSON.parse(localStorage.getItem('bit-codigos') || '[]'); } catch (err) {}
     for (const codigo of codigos) {
@@ -87,7 +90,7 @@ function pintarCuenta() {
   const boton = document.getElementById('verCuenta');
   boton.hidden = !cuenta.clientId;
   boton.textContent = dentro ? '☁ CUENTA' : 'CUENTA';
-  boton.classList.toggle('reclamo', !dentro);   // sin sesión: resaltado como recordatorio
+  boton.classList.toggle('reclamo', !dentro);   // sin sesión lo resalto, para recordarlo
   boton.title = dentro ? 'Progreso guardado en la nube' + (cuenta.perfil && cuenta.perfil.nombre ? ' · ' + cuenta.perfil.nombre : '') : 'Guarda tu progreso y tus skins en la nube';
   document.getElementById('cuentaFuera').hidden = dentro;
   document.getElementById('cuentaDentro').hidden = !dentro;
@@ -112,7 +115,7 @@ document.getElementById('salirCuenta').addEventListener('click', () => {
 });
 let borrarPendiente = false;
 document.getElementById('borrarCuenta').addEventListener('click', async e => {
-  const boton = e.currentTarget;   // después de un await, e.currentTarget ya no existe
+  const boton = e.currentTarget;   // después de un await, e.currentTarget ya no existe (me pasó)
   if (!borrarPendiente) { borrarPendiente = true; boton.textContent = '¿SEGURO? PULSA OTRA VEZ'; return; }
   try {
     await apiCuenta({ accion: 'borrar', sesion: cuenta.sesion });
@@ -123,7 +126,7 @@ document.getElementById('borrarCuenta').addEventListener('click', async e => {
   borrarPendiente = false; boton.textContent = 'BORRAR MI CUENTA';
 });
 
-// Botón oficial de Google (se carga solo cuando hace falta)
+// Botón oficial de Google (solo lo cargo cuando hace falta)
 function cargarGoogle() {
   const pintar = () => {
     google.accounts.id.initialize({ client_id: cuenta.clientId, callback: r => entrarConGoogle(r.credential), ux_mode: 'popup', locale: 'es' });
@@ -140,7 +143,7 @@ function cargarGoogle() {
   document.head.appendChild(s);
 }
 
-// Al abrir el juego: ¿hay cuentas configuradas? ¿había sesión? → recuperar progreso
+// Al abrir el juego miro si hay cuentas configuradas y si había sesión; si la había, recupero el progreso
 cuenta.listo = !/^https?:$/.test(location.protocol) ? Promise.resolve() :
   fetch('/api/cuenta').then(r => r.ok ? r.json() : {}).then(d => {
     cuenta.clientId = d.clientId || '';

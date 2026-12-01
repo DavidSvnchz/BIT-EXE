@@ -1,11 +1,9 @@
-// ==========================================================================
-// HISTORIA — la intro en viñetas (antes del nivel 1-1) y la escena final del ascenso.
-// - historia.mostrar(alAcabar): enseña las viñetas; una tecla/toque pasa a la siguiente.
-//   Sale sola la primera vez que se juega el 1-1; luego, desde el botón HISTORIA del menú.
-// - dibujarAscenso(lienzo): la imagen del panel final (Bit con la Medalla al Honor).
-// Las viñetas se pintan con los mismos sprites del juego (graficos.js) en un lienzo pequeño.
-// Usa: graficos.js, estado.js, interfaz.js, partida.js.
-// ==========================================================================
+// Historia: la intro en viñetas (antes del 1-1) y la escena final del ascenso.
+// historia.mostrar(alAcabar) enseña las viñetas y cada tecla o toque pasa a la siguiente.
+// Sale sola la primera vez que juegas el 1-1, y después se puede ver desde el botón HISTORIA del menú.
+// dibujarAscenso(lienzo) pinta la imagen del panel final (Bit con la Medalla al Honor).
+// Las viñetas las pinto con los mismos sprites del juego (graficos.js) en un lienzo pequeño.
+// Tira de graficos.js, estado.js, interfaz.js y partida.js.
 
 const VINETAS = [
   { texto: 'Bit es un <b>antivirus</b>. Básicamente, un <b>sheriff internáutico</b>… con un cañón láser.', escena: 'sheriff' },
@@ -19,7 +17,7 @@ const lienzoHistoria = document.getElementById('lienzoHistoria');
 const ctxH = lienzoHistoria.getContext('2d');
 ctxH.imageSmoothingEnabled = false;
 
-// Estrella de sheriff de 5×4 píxeles
+// Estrella de sheriff de 5x4 píxeles
 function estrellaPixel(g, x, y) {
   g.fillStyle = PAL.dorado;
   ['..D..', 'DDDDD', '.DDD.', '.D.D.'].forEach((fila, f) =>
@@ -64,21 +62,21 @@ function dibujarVineta(escena, t) {
     // virus suelto huyendo
     const vx = 70 + ((t * 20) % 40);
     dibujarImagenEn(g, imgVolador[Math.floor(t * 10) % 2], Math.round(vx), 44 + Math.round(Math.sin(t * 6) * 2));
-    // medalla en gris, lejos: la que nunca llega
+    // la medalla en gris y lejos: la que nunca le llega
     g.globalAlpha = 0.35 + 0.15 * Math.sin(t * 2);
     g.drawImage(imgMedalla, 104, 26);
     g.globalAlpha = 1;
-    g.fillStyle = PAL.gris; g.fillRect(110, 21, 1, 3); g.fillRect(110, 25, 1, 1);   // «!»
+    g.fillStyle = PAL.gris; g.fillRect(110, 21, 1, 3); g.fillRect(110, 25, 1, 1);   // el "!"
   } else if (escena === 'cartel') {
     g.fillStyle = '#3A0F1F'; g.fillRect(0, 0, W, H);
     g.fillStyle = Math.floor(t * 4) % 2 ? 'rgba(255,43,43,.25)' : 'rgba(51,214,230,.18)';
     g.fillRect(Math.floor(t * 4) % 2 ? 0 : 64, 0, 64, H);
-    // cartel de «se busca»
+    // cartel de "se busca"
     g.fillStyle = '#E9DCC0'; g.fillRect(38, 6, 52, 60);
     g.fillStyle = PAL.dorado; g.fillRect(37, 5, 54, 1); g.fillRect(37, 66, 54, 1); g.fillRect(37, 5, 1, 62); g.fillRect(90, 5, 1, 62);
     g.drawImage(imgJefe[Math.floor(t * 2) % 2], 48, 20 + bote);
     g.fillStyle = '#B3122A'; g.fillRect(42, 10, 44, 2);
-    for (let k = 0; k < 5; k++) g.fillRect(44 + k * 9, 56, 6, 2);   // «nombre» en el cartel
+    for (let k = 0; k < 5; k++) g.fillRect(44 + k * 9, 56, 6, 2);   // el "nombre" del cartel
   } else if (escena === 'ayuda') {
     g.fillStyle = 'rgba(200,241,53,.16)';
     for (let k = 0; k < 10; k++) {
@@ -125,7 +123,7 @@ const historia = {
     requestAnimationFrame(() => this.animar());
   },
   avanzar() {
-    if (tiempo - this.inicio < 0.35) return;   // evita saltarse una viñeta sin querer
+    if (tiempo - this.inicio < 0.35) return;   // para no saltarse una viñeta sin querer
     if (this.indice < VINETAS.length - 1) { this.indice++; this.pintar(); return; }
     this.cerrar();
   },
@@ -142,7 +140,7 @@ const historia = {
 document.getElementById('saltarHistoria').addEventListener('click', e => { e.currentTarget.blur(); historia.cerrar(true); });
 document.getElementById('verHistoria').addEventListener('click', e => { e.currentTarget.blur(); historia.mostrar(null); });
 
-// ---------- Escena final: el ascenso ----------
+// ---- Escena final: el ascenso ----
 function dibujarAscenso(lienzo, t) {
   const g = lienzo.getContext('2d'), W = lienzo.width, H = lienzo.height;
   g.imageSmoothingEnabled = false;
@@ -176,4 +174,75 @@ function mostrarAscenso() {
     requestAnimationFrame(paso);
   };
   requestAnimationFrame(paso);
+}
+
+// ---- Intro del Mundo 2: caja de texto que se va escribiendo sola (antes del 2-1) ----
+const TEXTO_MUNDO2 = 'Malware Smith no aguantó mucho entre rejas: aprovechó un fallo en la prisión de la Red y escapó a ' +
+  '<b>La Nube</b>. Allí arriba, entre servidores y tormentas de datos, prepara algo grande. Solo hay un antivirus que ' +
+  'consiguió encerrarlo una vez… y vuelve a estar de servicio. <b>Bit, sube a por él.</b>';
+const panelIntroMundo = document.getElementById('panelIntroMundo');
+const introMundo = {
+  abierta: false, alAcabar: null, inicio: 0, letras: [], vistas: 0, completa: false,
+  mostrar(alAcabar) {
+    this.alAcabar = alAcabar; this.abierta = true; this.inicio = tiempo; this.vistas = 0; this.completa = false;
+    estado = 'intro';
+    panelInicio.hidden = true; panelRanking.hidden = true; panelIntroMundo.hidden = false;
+    // meto cada letra en su <span> para que vayan apareciendo una a una (y las negritas no se pierden)
+    const caja = document.getElementById('textoIntro');
+    caja.innerHTML = TEXTO_MUNDO2.replace(/(<[^>]+>)|([^<])/g, (m, etiqueta, letra) => etiqueta || '<span>' + letra + '</span>');
+    caja.setAttribute('aria-label', caja.textContent);
+    this.letras = [...caja.querySelectorAll('span')];
+    document.getElementById('llamadaIntro').textContent = '';
+    sonido('menu');
+    medir('intro_mundo2');
+    requestAnimationFrame(() => this.animar());
+  },
+  animar() {
+    if (!this.abierta) return;
+    const t = tiempo - this.inicio;
+    const n = this.completa ? this.letras.length : Math.min(this.letras.length, Math.floor(t * 55));
+    for (; this.vistas < n; this.vistas++) this.letras[this.vistas].className = 'v';
+    if (n >= this.letras.length && !this.completa) this.terminarTexto();
+    dibujarIntroMundo(document.getElementById('lienzoIntro'), t);
+    requestAnimationFrame(() => this.animar());
+  },
+  terminarTexto() {
+    this.completa = true;
+    for (const l of this.letras) l.className = 'v';
+    this.vistas = this.letras.length;
+    document.getElementById('llamadaIntro').textContent = '¡A LA NUBE! · ' + (window.PULSA_TXT || 'PULSA UNA TECLA');
+  },
+  avanzar() {
+    if (tiempo - this.inicio < 0.35) return;
+    if (!this.completa) { this.terminarTexto(); return; }   // la primera tecla termina de escribir todo el texto
+    this.cerrar();
+  },
+  cerrar() {
+    if (!this.abierta) return;
+    this.abierta = false;
+    panelIntroMundo.hidden = true;
+    estado = 'inicio';
+    if (this.alAcabar) this.alAcabar(); else irAlMenu();
+  }
+};
+document.getElementById('saltarIntro').addEventListener('click', e => { e.currentTarget.blur(); introMundo.terminarTexto(); introMundo.cerrar(); });
+
+// Escena de la intro: Malware Smith se escapa hacia las nubes y Bit se queda mirando hacia arriba
+function dibujarIntroMundo(lienzo, t) {
+  const g = lienzo.getContext('2d'), W = lienzo.width, H = lienzo.height;
+  g.imageSmoothingEnabled = false;
+  const cielo = g.createLinearGradient(0, 0, 0, H);
+  cielo.addColorStop(0, '#2A2F5C'); cielo.addColorStop(1, '#151935');
+  g.fillStyle = cielo; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i++) {                              // nubes que pasan
+    const x = ((i * 47 - t * (6 + i % 3 * 4)) % (W + 40) + W + 40) % (W + 40) - 30, y = 4 + (i * 13) % 30;
+    g.fillStyle = i % 2 ? 'rgba(201,214,255,.35)' : 'rgba(243,238,227,.25)';
+    g.fillRect(Math.round(x), y + 3, 22, 5); g.fillRect(Math.round(x) + 5, y, 12, 4);
+  }
+  if (Math.floor(t * 2.3) % 7 === 0) { g.fillStyle = 'rgba(255,255,255,.18)'; g.fillRect(0, 0, W, H); }   // relámpago
+  const subida = Math.min(1, (t % 6) / 4);
+  const jx = W - 46, jy = Math.round(18 - subida * 30 + Math.sin(t * 3) * 2);
+  if (typeof imgJefe !== 'undefined' && imgJefe[0]) g.drawImage(imgJefe[0], jx, jy);
+  g.fillStyle = '#7F8CC2'; g.fillRect(0, H - 6, W, 6); g.fillStyle = '#C9D6FF'; g.fillRect(0, H - 6, W, 1);
+  bitEn(g, 24, H - 30 + Math.round(Math.sin(t * 4)), 'normal', Math.floor(t * 2) % 2 ? 0 : 4);
 }

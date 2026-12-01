@@ -47,10 +47,16 @@
 
   <div class="panel" id="panelInicio">
     <h1 class="titulo">BIT<span>.EXE</span></h1>
-    <p>Bit, el sheriff internáutico, persigue a <b class="malo">Malware Smith</b> por la Red. Ayúdale a conseguir su ansiado ascenso.</p>
     <div class="mundos" role="group" aria-label="Mundos">
-      <div class="mundo activo"><b>MUNDO 1</b><span>La Red · 20 niveles</span><span class="total-estrellas" id="totalEstrellas"></span></div>
-      <div class="mundo bloqueado" aria-label="Mundo 2: próximamente"><b>MUNDO 2</b><span class="pronto">PRÓXIMAMENTE</span></div>
+      <button class="mundo activo" type="button" data-mundo="1"><b>MUNDO 1</b><span class="info">La Red · 20 niveles</span><span class="total-estrellas" id="totalEstrellas"></span></button>
+      <button class="mundo bloqueado" type="button" data-mundo="2" disabled><b>MUNDO 2</b><span class="info">Termina el Mundo 1</span><span class="total-estrellas"></span></button>
+    </div>
+    <div class="dificultad" role="group" aria-label="Dificultad">
+      <button class="boton secundario" type="button" data-dif="facil" aria-pressed="false">FÁCIL</button>
+      <button class="boton secundario" type="button" data-dif="normal" aria-pressed="true">NORMAL</button>
+      <button class="boton secundario" type="button" data-dif="dificil" aria-pressed="false">DIFÍCIL</button>
+      <button class="boton secundario surv" type="button" data-dif="supervivencia" aria-pressed="false">SUPERVIVENCIA</button>
+      <small id="notaDificultad"></small>
     </div>
     <div class="selector">
       <button class="boton secundario" id="nivelMenos" type="button" aria-label="Nivel anterior">◀</button>
@@ -72,6 +78,17 @@
     <p id="textoHistoria"></p>
     <p class="llamada" id="llamadaHistoria"></p>
     <div class="pie-historia"><span class="tenue" id="pasoHistoria"></span><button class="boton secundario" id="saltarHistoria" type="button">SALTAR</button></div>
+  </div>
+
+  <!-- Intro del Mundo 2: caja de texto que se escribe sola al empezar el 2-1 -->
+  <div class="panel intro-mundo" id="panelIntroMundo" role="dialog" aria-modal="true" aria-labelledby="tituloIntroMundo" hidden>
+    <div class="nubes-intro" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+    <p class="etiqueta-mundo">MUNDO 2</p>
+    <h1 id="tituloIntroMundo">LA NUBE</h1>
+    <canvas id="lienzoIntro" width="160" height="56" aria-hidden="true"></canvas>
+    <div class="caja-intro"><p id="textoIntro"></p></div>
+    <p class="llamada" id="llamadaIntro"></p>
+    <div class="pie-historia"><span class="tenue">2-1 · Cúmulo de Entrada</span><button class="boton secundario" id="saltarIntro" type="button">SALTAR</button></div>
   </div>
 
   <!-- Panel de fin: sirve para la victoria y para la derrota -->
@@ -150,6 +167,12 @@
   <!-- Ranking (desde el inicio) -->
   <div class="panel" id="panelRanking" role="dialog" aria-modal="true" aria-labelledby="tituloRanking" hidden>
     <h1 id="tituloRanking">RANKING</h1>
+    <p class="tableros" role="group" aria-label="Elige ranking">
+      <button class="boton secundario" type="button" data-tablero="1:normal" aria-pressed="true">MUNDO 1</button>
+      <button class="boton secundario" type="button" data-tablero="2:normal" aria-pressed="false">MUNDO 2</button>
+      <button class="boton secundario surv" type="button" data-tablero="1:supervivencia" aria-pressed="false">SUPERV. 1</button>
+      <button class="boton secundario surv" type="button" data-tablero="2:supervivencia" aria-pressed="false">SUPERV. 2</button>
+    </p>
     <table class="ranking"><thead><tr><th>#</th><th>Nombre</th><th>Puntos</th><th>Nivel</th></tr></thead><tbody id="rankingInicio"></tbody></table>
     <p class="tenue" id="notaRanking">Puntuaciones guardadas en este navegador.</p>
     <p><button class="boton" id="cerrarRanking" type="button">CERRAR</button></p>
@@ -159,6 +182,7 @@
   <div class="panel ajustes" id="panelAjustes" role="dialog" aria-modal="true" aria-labelledby="tituloAjustes" hidden>
     <div class="cabecera">
       <h2 id="tituloAjustes">AJUSTES</h2>
+      <button class="boton peligro" id="salirNivel" type="button" hidden>SALIR DEL NIVEL</button>
       <button class="boton" id="cerrarAjustes" type="button">CERRAR</button>
     </div>
     <div class="pestanas" role="tablist">
@@ -240,6 +264,7 @@
 <script src="js/fisica.js"></script>
 <script src="js/enemigos.js"></script>
 <script src="js/tenientes.js"></script>
+<script src="js/corrupto.js"></script>
 <script src="js/bit.js"></script>
 <script src="js/partida.js"></script>
 <script src="js/historia.js"></script>

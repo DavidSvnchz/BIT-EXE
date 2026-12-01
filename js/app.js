@@ -1,20 +1,18 @@
-// ==========================================================================
-// APP — Bit.exe se puede instalar en el móvil (o en el PC) como una app: icono en la pantalla de
-// inicio, pantalla completa en horizontal y funciona sin conexión (sw.js guarda los archivos).
-// - Android/Chrome/Edge: aparece el botón INSTALAR LA APP en el menú.
-// - iPhone/iPad (Safari no tiene botón): una nota explica «Compartir ▸ Añadir a pantalla de inicio».
-// Usa: interfaz.js, analitica.js.
-// ==========================================================================
+// App instalable: Bit.exe se puede instalar en el móvil (o en el PC) como si fuera una app,
+// con su icono, a pantalla completa en horizontal y funcionando sin conexión (los archivos los guarda sw.js).
+// En Android, Chrome y Edge sale el botón INSTALAR LA APP en el menú.
+// En iPhone/iPad Safari no tiene botón, así que pongo una nota que explica Compartir > Añadir a pantalla de inicio.
+// Tira de interfaz.js y analitica.js.
 
 const esApp = matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches || navigator.standalone === true;
 const esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 let avisoInstalar = null;
 
-// Actualizaciones: si al abrir (o al volver a la app) hay una versión nueva, se descarga sola y
-// aparece «NUEVA VERSIÓN · TOCA PARA ACTUALIZAR». Si no se toca, se carga la próxima vez que se abra.
+// Actualizaciones: si al abrir el juego (o al volver a él) hay una versión nueva, se descarga sola
+// y sale el aviso NUEVA VERSIÓN · TOCA PARA ACTUALIZAR. Si no lo tocas, se carga la próxima vez que lo abras.
 const avisoVersion = document.getElementById('avisoVersion');
 if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
-  const habiaVersion = !!navigator.serviceWorker.controller;   // la primera visita no es una actualización
+  const habiaVersion = !!navigator.serviceWorker.controller;   // si es la primera visita no cuenta como actualización
   addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').then(reg => {
       document.addEventListener('visibilitychange', () => { if (!document.hidden) reg.update().catch(() => {}); });
@@ -25,7 +23,7 @@ if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
   });
 }
 avisoVersion.addEventListener('click', () => {
-  // en mitad de una partida no se pierde nada importante: el progreso está guardado por niveles
+  // aunque estés en mitad de una partida no pasa nada: el progreso se guarda nivel a nivel
   location.reload();
 });
 addEventListener('beforeinstallprompt', e => {

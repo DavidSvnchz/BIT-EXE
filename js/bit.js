@@ -1,11 +1,9 @@
-// ==========================================================================
-// BIT — el personaje: mejoras, daño, ataques y movimiento.
-// - aplicarMejora / perderMejora: cambian la skin y el arma.
-// - herir(): qué pasa al recibir un golpe (escudo, mejoras que protegen, batería, −10 monedas).
-// - teletransportar(), atacar(), lanzarRayo(), tajo de espada.
-// - pasoBit(): movimiento, salto, ataques, recoger monedas/objetos, pinchos, medalla y caídas.
-// Usa: estado.js, fisica.js, controles.js, configuracion.js.
-// ==========================================================================
+// Bit: el protagonista. Aquí están sus mejoras, el daño que recibe, los ataques y el movimiento.
+// aplicarMejora y perderMejora cambian la skin y el arma.
+// herir() decide qué pasa cuando le dan (escudo, mejoras que protegen, batería y los -10 monedas).
+// teletransportar(), atacar(), lanzarRayo() y el tajo de la espada.
+// pasoBit() mueve a Bit: salto, ataques, recoger monedas y objetos, pinchos, medalla y caídas.
+// Tira de estado.js, fisica.js, controles.js y configuracion.js.
 
 function aplicarMejora(tipo) {
   mejora = tipo;
@@ -25,21 +23,42 @@ function perderMejora() {
   pintarMejora();
 }
 
-// Golpe a Bit. desdeX = de dónde viene (para el empujón); forzado = aunque esté parpadeando (caídas)
+// Golpe a Bit. desdeX es de dónde viene el golpe (para el empujón) y forzado hace que cuente aunque esté parpadeando (lo uso en las caídas)
+// Cuando cae al vacío no quiero que reaparezca justo en el borde, así que lo echo hacia atrás hasta 2 casillas
+// (al revés de como iba), siempre sobre suelo firme y sin meterlo en una pared o en unos pinchos.
+function puntoReaparicion(j) {
+  const base = j.seguro, atras = -(j.seguroDir || j.mira || 1);
+  const pie = Math.floor((base.y + j.h + 1) / T);
+  const valido = x => {
+    const c0 = Math.floor(x / T), c1 = Math.floor((x + j.w - 0.01) / T);
+    const f0 = Math.floor(base.y / T), f1 = Math.floor((base.y + j.h - 0.01) / T);
+    for (let c = c0; c <= c1; c++) {
+      if (!esSolida(c, pie)) return false;   // que haya suelo debajo de los dos pies
+      for (let f = f0; f <= f1; f++) if (casilla(c, f) === SUELO || casilla(c, f) === PINCHOS) return false;
+    }
+    return true;
+  };
+  for (const pasos of [2, 1.5, 1, 0.5]) {
+    const x = base.x + atras * pasos * T;
+    if (valido(x)) return { x, y: base.y };
+  }
+  return base;
+}
+
 function herir(desdeX, forzado) {
   const j = bit;
   if (estado !== 'jugando' || (j.parpadeo > 0 && !forzado)) return;
-  golpesNivel++;   // para la estrella «sin golpes» (progreso.js)
+  golpesNivel++;   // para la estrella de "sin golpes" (progreso.js)
   let gastar = true;
   if (mejora === 'escudo') {
     golpesEscudo++;
-    gastar = false;   // su fuerte: ningún golpe gasta batería mientras dure
+    gastar = false;   // lo bueno del escudo: mientras dura, ningún golpe gasta batería
     estallido(j.x + j.w / 2, j.y + 8, PAL.cian, 8);
     sonido('escudo');
     if (golpesEscudo >= ESCUDO.golpesMax) perderMejora();
     else pintarMejora();
   } else if (mejora) {
-    perderMejora();   // enchufe, láser y espada se pierden pero protegen la batería
+    perderMejora();   // enchufe, láser y espada se pierden, pero a cambio salvan la batería
     gastar = false;
     sonido('impacto');
   }
@@ -56,7 +75,7 @@ function herir(desdeX, forzado) {
       textos.push({ txt: '-' + perdidas, x: j.x, y: j.y - 6, t: 0, malo: true });
       actualizarContador();
     }
-    if (bateria <= 0) { if (salvarEnControl()) return; terminar(false); return; }   // ¿bandera de control?
+    if (bateria <= 0) { if (salvarEnControl()) return; terminar(false); return; }   // ¿hay una bandera de control?
   }
   sacudir(gastar ? 0.25 : 0.15, gastar ? 4 : 2);
   j.parpadeo = INVENCIBLE;
@@ -66,7 +85,7 @@ function herir(desdeX, forzado) {
   }
 }
 
-// Doble toque de dirección con la espada frame → teletransporte
+// Doble toque de dirección con la espada frame = teletransporte
 function registrarToque(accion) {
   if (accion !== 'izq' && accion !== 'der') return;
   const ahora = performance.now() / 1000;
@@ -84,7 +103,7 @@ function teletransportar(dir) {
   sonido('teleporte');
   estallido(j.x + j.w / 2, j.y + 8, PAL.violeta, 12, 40);
   let resto = TELETRANSPORTE.distancia;
-  while (resto > 0) {   // avanza a pasos cortos para no atravesar paredes
+  while (resto > 0) {   // avanzo a pasos cortos para no atravesar paredes
     const d = Math.min(4, resto);
     if (moverX(j, dir * d)) break;
     resto -= d;
@@ -172,7 +191,7 @@ function pasoBit(dt) {
     }
   }
 
-  // Ataque: un toque ataca; si lo mantienes, repite
+  // Ataque: un toque ataca y si lo mantienes va repitiendo
   j.recarga -= dt;
   j.tpRecarga -= dt;
   if (pedidas.has('disparar') || pulsadas.has('disparar')) atacar();
@@ -184,11 +203,15 @@ function pasoBit(dt) {
   j.vy = Math.min(j.vy + FISICA.gravedad * dt, FISICA.caidaMax);
   const enAire = !j.enSuelo, vyAntes = j.vy;
   moverX(j, j.vx * dt);
+  if (arena) { const x = Math.max(arena.x0, Math.min(arena.x1 - j.w, j.x)); if (x !== j.x) { j.x = x; j.vx = 0; } }   // que no se salga de la zona del lugarteniente
   moverY(j, j.vy * dt);
   if (enAire && j.enSuelo && vyAntes > 220) polvo(j.x + j.w / 2, j.y + j.h, 6);   // aterrizaje
-  if (j.enSuelo) j.seguro = { x: j.x, y: j.y };
+  if (j.enSuelo) {
+    j.seguro = { x: j.x, y: j.y };
+    if (Math.abs(j.vx) > 5) j.seguroDir = Math.sign(j.vx);   // hacia dónde iba la última vez que pisó suelo
+  }
 
-  // Tajo de espada: golpea a cada enemigo una vez y deshace balas enemigas
+  // Tajo de espada: le da una vez a cada enemigo y deshace las balas enemigas
   if (j.tajo) {
     j.tajo.t += dt;
     if (j.tajo.t < 0.18) {
@@ -224,7 +247,7 @@ function pasoBit(dt) {
       const tipo = MEJORA_DE[v];
       if (!mejora || mejora === tipo) {
         mapa[f][c] = AIRE;
-        aplicarMejora(tipo);   // si es la misma, se renueva (el escudo vuelve a 4 golpes)
+        aplicarMejora(tipo);   // si es la misma, se renueva (el escudo vuelve a aguantar 4 golpes)
       } else {
         objetoCerca = { c, f, tipo };
       }
@@ -238,7 +261,7 @@ function pasoBit(dt) {
     if (estado !== 'jugando') return;
   }
 
-  // Cambiar de mejora: se deja la actual en el suelo y se coge la nueva
+  // Cambiar de mejora: dejo la actual en el suelo y cojo la nueva
   if (objetoCerca) {
     if (pedidas.has('coger')) {
       const { c, f, tipo } = objetoCerca;
@@ -255,11 +278,13 @@ function pasoBit(dt) {
     avisoCoger.hidden = true;
   }
 
-  // Caída al vacío: un golpe y vuelve al último sitio que pisó
+  // Caída al vacío: le quita un golpe y vuelve al último sitio que pisó
   if (j.y > filas * T + 40) {
     herir(null, true);
     if (estado !== 'jugando') return;
-    j.x = j.seguro.x; j.y = j.seguro.y; j.vx = 0; j.vy = 0;
+    const p = puntoReaparicion(j);
+    j.x = p.x; j.y = p.y; j.vx = 0; j.vy = 0;
+    if (arena) j.x = Math.max(arena.x0, Math.min(arena.x1 - j.w, j.x));
     centrarCamara(1);
   }
 

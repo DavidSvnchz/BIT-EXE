@@ -1,20 +1,18 @@
-// ==========================================================================
-// MANDO — juega con un mando (Xbox, PlayStation o genérico) conectado al PC.
-// - Se lee con la Gamepad API en cada fotograma y se convierte en las mismas acciones que el
-//   teclado (pulsadas / pedidas). Los botones se configuran en Ajustes › Controles (columna Mando).
-// - Fijos además de lo configurable: la cruceta mueve (← →), salta (↑) y coge (↓); Start pausa
-//   la partida (en los menús abre Ajustes).
-// - En Ajustes, con el mando: ↑ ↓ eligen fila, LB/RB cambian de pestaña, A cambia el botón de la fila
-//   (luego pulsa el botón nuevo; Start cancela), X restablece, B cierra.
-// - En los menús cualquier botón vale para «pulsa una tecla»; vibra con los golpes si el mando puede.
-// Usa: controles.js, interfaz.js, partida.js (alPulsar), historia.js, estado.js.
-// ==========================================================================
+// Mando: para jugar con un mando (Xbox, PlayStation o genérico) conectado al PC.
+// Lo leo con la Gamepad API en cada fotograma y lo convierto en las mismas acciones que el teclado
+// (pulsadas / pedidas). Los botones se configuran en Ajustes > Controles, en la columna Mando.
+// Aparte de lo configurable hay cosas fijas: la cruceta mueve (izquierda/derecha), salta (arriba) y coge (abajo),
+// y Start pausa la partida (en los menús abre Ajustes).
+// En Ajustes, con el mando: arriba/abajo eligen fila, LB/RB cambian de pestaña, A cambia el botón de esa fila
+// (después pulsas el botón nuevo, o Start para cancelar), X restablece y B cierra.
+// En los menús cualquier botón sirve como "pulsa una tecla", y si el mando puede, vibra con los golpes.
+// Tira de controles.js, interfaz.js, partida.js (alPulsar), historia.js y estado.js.
 
 const UMBRAL_EJE = 0.5;
 const FIJOS_MANDO = { Boton12: 'saltar', Boton13: 'coger', Boton14: 'izq', Boton15: 'der' };
 let usandoMando = false;
 let codigosAntes = new Set(), accionesMando = new Set();
-let filaMando = 0;   // fila con el foco en Ajustes › Controles
+let filaMando = 0;   // fila que tiene el foco en Ajustes > Controles
 
 function leerMando() {
   const lista = navigator.getGamepads ? navigator.getGamepads() : [];
@@ -38,13 +36,13 @@ function empezarAUsarMando() {
   mostrarAviso('MANDO CONECTADO', 1.6);
   medir('mando_conectado', { id: (leerMando() || {}).id || '' });
 }
-// Al volver al teclado, los textos vuelven a hablar de teclas
+// Si vuelves al teclado, los textos vuelven a hablar de teclas
 addEventListener('keydown', () => {
   if (!usandoMando) return;
   usandoMando = false;
   if (!modoTactil) { window.PULSA_TXT = 'PULSA UNA TECLA'; document.getElementById('llamadaInicio').textContent = 'PULSA UNA TECLA PARA EMPEZAR'; }
 }, true);
-// Nombre que enseñan las pistas del tutorial: el botón del mando si se juega con mando
+// Nombre que sale en las pistas del tutorial: el botón del mando si juegas con mando
 function teclaDe(id) {
   if (usandoMando) return nombreTecla(controles[id][HUECO_MANDO]) || nombreTecla(Object.keys(FIJOS_MANDO).find(k => FIJOS_MANDO[k] === id));
   return primeraDe(id);
@@ -106,7 +104,7 @@ function pasoMando() {
     for (const c of nuevos) mandoEnAjustes(c);
     return;
   }
-  // Pausa: Start pausa y reanuda; en pausa, A o B continúan e Y abre Ajustes
+  // Pausa: Start pausa y reanuda; en pausa, A o B siguen y la Y abre Ajustes
   if (pausado) {
     if (nuevos.some(c => c === 'Boton9' || c === 'Boton0' || c === 'Boton1')) reanudar();
     else if (nuevos.includes('Boton3')) { reanudar(); abrirAjustes(); filaMando = 0; marcarFilaMando(); }
@@ -117,14 +115,14 @@ function pasoMando() {
     abrirAjustes(); filaMando = 0; marcarFilaMando(); return;
   }
 
-  // Formulario del ranking: A guarda (con el último nombre o «BIT»), B no guarda
+  // Formulario del ranking: A guarda (con el último nombre o "BIT") y B no guarda
   if (esperandoNombre) {
-    // A no guarda en el primer segundo (venías saltando) ni con el nombre vacío
+    // A no guarda en el primer segundo (seguramente venías saltando) ni con el nombre vacío
     if (nuevos.includes('Boton0') && performance.now() - formAbiertoEn > 1000) cerrarFormulario(true);
     else if (nuevos.includes('Boton1')) cerrarFormulario(false);
     return;
   }
-  // Menús, historia y paneles de fin: cualquier botón hace de «pulsa una tecla»
+  // En menús, historia y paneles del final cualquier botón hace de "pulsa una tecla"
   if (skinsAbierto()) { if (nuevos.includes('Boton1')) cerrarSkins(); return; }   // B cierra el panel de skins
   if (cuentaAbierta()) { if (nuevos.includes('Boton1')) cerrarCuenta(); return; }
   if (novedadesAbierto()) { if (nuevos.length) cerrarNovedades(); return; }
@@ -132,7 +130,7 @@ function pasoMando() {
     for (const c of nuevos) { if (alPulsar(accionDeMando(c))) break; }
     return;
   }
-  // Partida: acciones mantenidas y recién pulsadas, igual que el teclado
+  // Partida: acciones mantenidas y recién pulsadas, igual que con el teclado
   const ahora = new Set();
   for (const c of codigos) { const a = accionDeMando(c); if (a) ahora.add(a); }
   for (const a of ahora) if (!accionesMando.has(a)) { pedidas.add(a); registrarToque(a); }

@@ -1,35 +1,37 @@
-// Cuentas de Bit.exe con «Entrar con Google» — función de Vercel (Node, sin dependencias).
-// El progreso se guarda en la misma base de datos Upstash del ranking; Google solo dice quién es el jugador.
+// Cuentas de Bit.exe con "Entrar con Google". Es una función de Vercel (Node, sin dependencias).
+// El progreso se guarda en la misma base de datos de Upstash que el ranking; Google solo sirve para saber quién es el jugador.
 //
-// GET  /api/cuenta                         → { clientId } (vacío si no está configurado: el juego oculta el botón)
-// POST /api/cuenta { accion: 'entrar',  credential, progreso } → { sesion, perfil }
-// POST /api/cuenta { accion: 'cargar',  sesion }               → { perfil }
-// POST /api/cuenta { accion: 'guardar', sesion, progreso }     → { perfil }
-// POST /api/cuenta { accion: 'salir',   sesion }               → { ok }
-// POST /api/cuenta { accion: 'borrar',  sesion }               → { ok }   (borra la cuenta y sus datos)
+// GET  /api/cuenta                                             -> { clientId } (vacío si no está configurado, y entonces el juego oculta el botón)
+// POST /api/cuenta { accion: 'entrar',  credential, progreso } -> { sesion, perfil }
+// POST /api/cuenta { accion: 'cargar',  sesion }               -> { perfil }
+// POST /api/cuenta { accion: 'guardar', sesion, progreso }     -> { perfil }
+// POST /api/cuenta { accion: 'salir',   sesion }               -> { ok }
+// POST /api/cuenta { accion: 'borrar',  sesion }               -> { ok }   (borra la cuenta y todos sus datos)
 //
-// Variables de entorno: GOOGLE_CLIENT_ID (de Google Cloud) y las de Upstash (KV_REST_API_URL/TOKEN).
+// Variables de entorno: GOOGLE_CLIENT_ID (sale de Google Cloud) y las de Upstash (KV_REST_API_URL/TOKEN).
 // Claves en Redis:
 //   bitexe:usuario:<id>        JSON con el progreso { nivelMaximo, estrellas, records, elegida, email, nombre, creado }
-//   bitexe:usuario:<id>:skins  conjunto de skins (SOLO las añade el servidor: canje de un código o tú a mano)
-//   (ROOT y las de estrellas no se guardan ahí: se calculan al leer el perfil con skinsDe)
-//   bitexe:email:<correo>      → id (para regalar una skin sabiendo el correo)
-//   bitexe:sesion:<token>      → id (caduca a los 180 días)
-// El progreso solo puede mejorar al guardar (nivel máximo, estrellas sumadas, mejor tiempo): nunca se pierde.
+//   bitexe:usuario:<id>:skins  conjunto de skins (SOLO las añade el servidor: al canjear un código o yo a mano)
+//   (ROOT y las de estrellas no se guardan ahí, se calculan al leer el perfil con skinsDe)
+//   bitexe:email:<correo>      -> id (para poder regalar una skin sabiendo el correo)
+//   bitexe:sesion:<token>      -> id (caduca a los 180 días)
+// Al guardar, el progreso solo puede mejorar (nivel máximo, estrellas sumadas, mejor tiempo), así nunca se pierde nada.
 
 const crypto = require('crypto');
 const URL_DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN_DB = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;
 const CLIENT_ID = (process.env.GOOGLE_CLIENT_ID || '').trim();
-const NIVELES = 20, DURACION_SESION = 60 * 60 * 24 * 180;
-// Skins que da el propio servidor: ROOT a toda cuenta de Google; las de estrellas al llegar al número
+const NIVELES = 30, DURACION_SESION = 60 * 60 * 24 * 180;
+// Skins que da el propio servidor: ROOT a cualquier cuenta de Google y las de estrellas al llegar al número
 const SKINS_REGALO = ['root'];
 const SKINS_ESTRELLAS = { pocket: 15, firewall: 30, sheriff: 50 };
+const LOGROS = ['dificil1', 'dificil2'];   // mundos terminados en Difícil -> skin OVERCLOCK
 const contar = m => (m & 1) + ((m >> 1) & 1) + ((m >> 2) & 1);
-function skinsDe(guardadas, estrellas) {
+function skinsDe(guardadas, estrellas, logros) {
   const total = Object.values(estrellas || {}).reduce((s, m) => s + contar(Number(m) || 0), 0);
   const porEstrellas = Object.entries(SKINS_ESTRELLAS).filter(([, n]) => total >= n).map(([id]) => id);
-  return [...new Set([...(guardadas || []), ...SKINS_REGALO, ...porEstrellas])];
+  const porLogros = LOGROS.some(k => logros && logros[k]) ? ['overclock'] : [];
+  return [...new Set([...(guardadas || []), ...SKINS_REGALO, ...porEstrellas, ...porLogros])];
 }
 
 async function redis(comandos) {
@@ -42,7 +44,7 @@ async function redis(comandos) {
   return (await r.json()).map(x => x.result);
 }
 
-// Comprueba con Google que el token es auténtico, es para este juego y no ha caducado
+// Le pregunto a Google si el token es auténtico, si es para este juego y si no ha caducado
 async function verificarGoogle(credential) {
   if (typeof credential !== 'string' || credential.length > 4096) return null;
   const r = await fetch('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
@@ -54,9 +56,17 @@ async function verificarGoogle(credential) {
   return { id: 'g' + String(t.sub).replace(/\D/g, ''), email: String(t.email || '').toLowerCase(), nombre: String(t.given_name || t.name || '').slice(0, 40) };
 }
 
-// Mezcla dos progresos quedándose siempre con lo mejor de cada uno
+// Si se ha pasado el último nivel de un mundo (estrella de "superado"), tiene abierto el siguiente.
+// Arregla a los que se pasaron el 1-20 en la v20, cuando el nivel máximo se quedaba en 19.
+const FIN_MUNDOS = [19];
+function abrirMundos(p) {
+  for (const fin of FIN_MUNDOS) if ((Number((p.estrellas || {})[fin]) & 1) && (p.nivelMaximo || 0) < fin + 1) p.nivelMaximo = fin + 1;
+  return p;
+}
+
+// Junta dos progresos quedándose siempre con lo mejor de cada uno
 function fusionar(a, b) {
-  const r = { nivelMaximo: 0, estrellas: {}, records: {}, elegida: a.elegida || 'clasico' };
+  const r = { nivelMaximo: 0, estrellas: {}, records: {}, logros: {}, elegida: a.elegida || 'clasico' };
   for (const p of [a, b]) {
     if (!p || typeof p !== 'object') continue;
     const n = Math.floor(Number(p.nivelMaximo));
@@ -65,27 +75,28 @@ function fusionar(a, b) {
       const i = Number(k), m = Number(v) & 7;
       if (Number.isInteger(i) && i >= 0 && i < NIVELES && m) r.estrellas[i] = (r.estrellas[i] || 0) | m;
     }
+    for (const k of LOGROS) if (p.logros && p.logros[k] === true) r.logros[k] = true;
     for (const [k, v] of Object.entries(p.records || {})) {
       const i = Number(k), s = Math.round(Number(v) * 10) / 10;
       if (Number.isInteger(i) && i >= 0 && i < NIVELES && s >= 3 && s < 36000) r.records[i] = r.records[i] ? Math.min(r.records[i], s) : s;
     }
   }
-  return r;
+  return abrirMundos(r);
 }
 
 async function leerPerfil(id) {
   const [json, skins] = await redis([['GET', 'bitexe:usuario:' + id], ['SMEMBERS', 'bitexe:usuario:' + id + ':skins']]);
   let p = {};
   try { p = JSON.parse(json || '{}') || {}; } catch (err) {}
-  p.skins = skinsDe(Array.isArray(skins) ? skins : [], p.estrellas);
+  p.skins = skinsDe(Array.isArray(skins) ? skins : [], p.estrellas, p.logros);
   if (p.elegida !== 'clasico' && !p.skins.includes(p.elegida)) p.elegida = 'clasico';
-  return p;
+  return abrirMundos(p);
 }
 async function guardarPerfil(id, perfil, extra = {}) {
   const { skins, ...datos } = perfil;
   await redis([['SET', 'bitexe:usuario:' + id, JSON.stringify({ ...datos, ...extra })]]);
 }
-const publico = p => ({ nivelMaximo: p.nivelMaximo || 0, estrellas: p.estrellas || {}, records: p.records || {},
+const publico = p => ({ nivelMaximo: p.nivelMaximo || 0, estrellas: p.estrellas || {}, records: p.records || {}, logros: p.logros || {},
   elegida: p.elegida || 'clasico', skins: p.skins || [], nombre: p.nombre || '', email: p.email || '' });
 async function idDeSesion(sesion) {
   if (typeof sesion !== 'string' || !/^[A-Za-z0-9_-]{20,64}$/.test(sesion)) return null;
@@ -106,7 +117,7 @@ module.exports = async (req, res) => {
       if (!g) return res.status(401).json({ error: 'No se ha podido comprobar tu cuenta de Google.' });
       const previo = await leerPerfil(g.id);
       const perfil = { ...previo, ...fusionar(previo, b.progreso) };
-      perfil.skins = skinsDe(previo.skins, perfil.estrellas);
+      perfil.skins = skinsDe(previo.skins, perfil.estrellas, perfil.logros);
       perfil.elegida = perfil.skins.includes((b.progreso || {}).elegida) ? b.progreso.elegida : previo.elegida || 'clasico';
       const sesion = crypto.randomBytes(24).toString('base64url');
       await guardarPerfil(g.id, perfil, { email: g.email, nombre: g.nombre, creado: previo.creado || new Date().toISOString() });
@@ -121,7 +132,7 @@ module.exports = async (req, res) => {
     if (b.accion === 'guardar') {
       const previo = await leerPerfil(id);
       const perfil = { ...previo, ...fusionar(previo, b.progreso) };
-      perfil.skins = skinsDe(previo.skins, perfil.estrellas);
+      perfil.skins = skinsDe(previo.skins, perfil.estrellas, perfil.logros);
       const quiere = (b.progreso || {}).elegida;
       perfil.elegida = quiere === 'clasico' || perfil.skins.includes(quiere) ? quiere : previo.elegida || 'clasico';
       await guardarPerfil(id, perfil);

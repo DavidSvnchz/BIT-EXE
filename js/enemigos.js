@@ -1,17 +1,16 @@
-// ==========================================================================
-// ENEMIGOS — cómo nacen, se mueven, atacan y reciben daño.
-// - crearEnemigo(): convierte una letra del mapa en un enemigo con sus valores.
-// - pasoEnemigos(): el comportamiento de cada tipo (patrullero, blindado, torretas, volador,
-//   saltador, cazador) y del jefe (pasoJefe / colaJefe).
-// - pasoProyectiles(): balas de Bit y de los enemigos.
-// - danarEnemigo(): daño, escudo frontal del blindado, puntos y fase 2 del jefe.
-// Usa: estado.js, fisica.js, configuracion.js; llama a herir() (bit.js) y sumarPuntos() (partida.js).
-// ==========================================================================
+// Enemigos: cómo aparecen, cómo se mueven, cómo atacan y cómo reciben daño.
+// crearEnemigo() convierte una letra del mapa en un enemigo con sus valores.
+// pasoEnemigos() tiene el comportamiento de cada tipo (patrullero, blindado, torretas, volador,
+// saltador, cazador) y del jefe (pasoJefe / colaJefe).
+// pasoProyectiles() mueve las balas de Bit y las de los enemigos.
+// danarEnemigo() se encarga del daño, del escudo frontal del blindado, de los puntos y de la fase 2 del jefe.
+// Tira de estado.js, fisica.js y configuracion.js, y llama a herir() (bit.js) y sumarPuntos() (partida.js).
 
 function crearEnemigo(tipo, c, f, d) {
+  if (tipo === 'escena') return crearEscena(c, f);   // Malware Smith al final del Mundo 2 (corrupto.js)
   const E = ENEMIGOS[tipo], vel = 1 + 0.6 * d, cad = Math.max(0.45, 1 - 0.35 * d);
   const suelo = (w, h) => ({ x: c * T + (T - w) / 2, y: f * T + T - h, w, h });
-  // Con dificultad mayor que 1 (niveles 12-19) los enemigos aguantan un golpe más
+  // Si la dificultad pasa de 1 (niveles 12 a 19) los enemigos aguantan un golpe más
   const base = { tipo, vida: E.vida + (d > 1 && tipo !== 'jefe' ? 1 : 0), golpe: 0 };
   switch (tipo) {
     case 'patrullero': return { ...base, ...suelo(12, 12), vx: E.vel * vel };
@@ -27,9 +26,16 @@ function crearEnemigo(tipo, c, f, d) {
 }
 
 function danarEnemigo(e, dano, velProyectil) {
-  // El blindado para de frente los proyectiles (no el láser ni la espada)
+  // El blindado para de frente los proyectiles (el láser y la espada no)
   if (e.tipo === 'blindado' && velProyectil !== null && Math.sign(velProyectil) === -Math.sign(e.vx)) {
     estallido(e.vx > 0 ? e.x + e.w : e.x, e.y + 6, PAL.crema, 5, 50);
+    sonido('bloqueo');
+    return false;
+  }
+  if (e.tipo === 'escena') return false;
+  if (e.tipo === 'corrupto' && !danarCorrupto(e)) return false;
+  if (e.tipo === 'teniente' && !e.activo) {   // si está dormido no se le puede hacer daño desde fuera de su zona
+    estallido(e.x + e.w / 2, e.y + 4, PAL.gris, 4, 40);
     sonido('bloqueo');
     return false;
   }
@@ -52,9 +58,11 @@ function danarEnemigo(e, dano, velProyectil) {
       for (let k = 0; k < 3; k++) estallido(e.x + Math.random() * e.w, e.y + Math.random() * e.h, [PAL.dorado, PAL.fucsia, PAL.crema][k], 18, 100);
       sonido('explosion'); congelar(0.25); sacudir(0.6, 5); destellar(0.2); vibrar(400, 0.9);
       mostrarAviso('¡' + e.nombre + ' DETENIDO!', 2.2);
+      arena = null;   // se abren las barreras
+    } else if (e.tipo === 'corrupto') { morirCorrupto(e);
     } else if (e.tipo !== 'jefe') { sonido('muere'); congelar(0.045); sacudir(0.1, 2); vibrar(50, 0.3); soltarMejora(e); }
     restos(e.x + e.w / 2, e.y + e.h / 2);
-    sumarPuntos(PUNTOS[e.tipo] || 100, e.x + e.w / 2 - 6, e.y - 4);
+    sumarPuntos(puntosDif(PUNTOS[e.tipo] || 100), e.x + e.w / 2 - 6, e.y - 4);
     estallido(e.x + e.w / 2, e.y + e.h / 2, PAL.fucsia, 12, 70);
     estallido(e.x + e.w / 2, e.y + e.h / 2, PAL.crema, 6, 40);
   }
@@ -65,9 +73,9 @@ function dispararEnemigo(e, vel) {
   proyectiles.push({ deBit: false, x: e.mira < 0 ? e.x - 4 : e.x + e.w, y: e.y + 4, w: 4, h: 4, vx: e.mira * vel });
 }
 
-// Mejora que suelta un virus al morir: cae hasta el suelo que tenga debajo (si hay hueco, se queda en el aire)
+// Mejora que suelta un virus al morir: cae hasta el suelo que tenga debajo (si debajo hay un hueco, se queda en el aire)
 function soltarMejora(e) {
-  if (Math.random() >= DROP.probabilidad) return;
+  if (Math.random() >= DROP.probabilidad * ajusteDif().drop) return;
   const tipos = Object.keys(LETRA_MEJORA).filter(t => t !== mejora);
   const tipo = tipos[Math.floor(Math.random() * tipos.length)];
   const c = Math.floor((e.x + e.w / 2) / T);
@@ -84,7 +92,7 @@ function soltarMejora(e) {
 
 const hayJefe = () => enemigos.some(e => e.tipo === 'jefe' || e.tipo === 'teniente');   // la medalla queda enjaulada
 
-// Malware Smith: flota de lado a lado y alterna tres ataques; en la fase 2 va más rápido
+// Malware Smith: flota de un lado a otro y va alternando tres ataques; en la fase 2 va más rápido
 function pasoJefe(e, dt, dx, dy) {
   const J = ENEMIGOS.jefe, rapidez = e.fase2 ? 1.6 : 1;
   e.x = e.x0 + Math.sin(tiempo * 0.8 * rapidez) * J.recorrido;
@@ -159,7 +167,7 @@ function pasoEnemigos(dt) {
       moverY(e, e.vy * dt);
       if (e.y > filas * T + 40) e.vida = 0;
     } else if (e.tipo === 'cazador') {
-      // vuela hacia Bit cuando lo ve (atraviesa paredes)
+      // cuando ve a Bit vuela hacia él (atraviesa paredes)
       if (!e.visto && Math.hypot(dx, dy) < ENEMIGOS.cazador.alcance) e.visto = true;
       if (e.visto) {
         const dist = Math.hypot(dx, dy) || 1;
@@ -174,9 +182,13 @@ function pasoEnemigos(dt) {
       colaJefe(e, dt);
     } else if (e.tipo === 'teniente') {
       pasoTeniente(e, dt, dx, dy);
+    } else if (e.tipo === 'escena') {
+      pasoEscena(e, dt, dx);
+    } else if (e.tipo === 'corrupto') {
+      pasoCorrupto(e, dt, dx, dy);
     }
 
-    if (e.vida > 0 && solapan(bit, e.x + 1, e.y + 2, e.w - 2, e.h - 2)) herir(e.x + e.w / 2);
+    if (e.vida > 0 && e.tipo !== 'escena' && solapan(bit, e.x + 1, e.y + 2, e.w - 2, e.h - 2)) herir(e.x + e.w / 2);
     if (estado !== 'jugando') return;
   }
 }
@@ -186,7 +198,7 @@ function pasoProyectiles(dt) {
     if (p.fuera) continue;
     p.x += p.vx * dt;
     if (p.vy) p.y += p.vy * dt;
-    if (p.g) p.vy += p.g * dt;   // correos basura del Spambot: caen
+    if (p.g) p.vy += p.g * dt;   // correos basura del Spambot: van cayendo
     const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
     if (esSolida(Math.floor(cx / T), Math.floor(cy / T)) || cx < camX - 40 || cx > camX + ANCHO + 40 || cy > filas * T + 20 || cy < -60) {
       p.fuera = true;

@@ -1,8 +1,8 @@
-// Service worker de Bit.exe: guarda el juego en el móvil para que funcione sin conexión y cargue al instante.
-// Estrategia: los archivos del juego se sirven desde la caché y se actualizan en segundo plano
-// (la versión nueva se ve la siguiente vez que se abre). /api/ (ranking) va siempre por la red.
-// Al publicar una versión con cambios grandes, sube VERSION para limpiar la caché antigua.
-const VERSION = 'bitexe-v20';
+// Service worker de Bit.exe: guarda el juego en el móvil para que funcione sin conexión y cargue al momento.
+// Los archivos del juego salen de la caché y se actualizan por detrás
+// (la versión nueva se ve la siguiente vez que lo abres). Lo de /api/ (ranking) va siempre por la red.
+// Cuando publique una versión con cambios grandes, tengo que subir VERSION para limpiar la caché vieja.
+const VERSION = 'bitexe-v21b';
 const ARCHIVOS = [
   './',
   'index.html',
@@ -29,6 +29,7 @@ const ARCHIVOS = [
   'js/fisica.js',
   'js/enemigos.js',
   'js/tenientes.js',
+  'js/corrupto.js',
   'js/bit.js',
   'js/partida.js',
   'js/historia.js',

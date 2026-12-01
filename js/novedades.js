@@ -1,11 +1,9 @@
-// ==========================================================================
-// NOVEDADES — ventana que sale al abrir el juego con los avisos nuevos (cada uno una vez por jugador).
-// - IMPORTANTE: registrarse con Google para recompensas exclusivas (solo si las cuentas están activas
-//   y el jugador no ha entrado; se vuelve a recordar cada 3 días mientras no se registre).
-// - NUEVO: botones táctiles con más margen.
-// Para añadir un aviso: un objeto más en AVISOS (id único, cuándo se enseña y su HTML).
-// Usa: cuenta.js (cuenta, abrirCuenta), interfaz.js (panelInicio), tactil.js (modoTactil).
-// ==========================================================================
+// Novedades: la ventana que sale al abrir el juego con los avisos nuevos (cada jugador ve cada aviso una sola vez).
+// El de IMPORTANTE pide registrarse con Google para las recompensas exclusivas. Solo sale si las cuentas están
+// activas y el jugador no ha entrado, y se repite cada 3 días hasta que se registre.
+// El resto son avisos de NUEVO cuando saco algo (botones táctiles, Mundo 2...).
+// Para añadir un aviso basta con meter otro objeto en AVISOS (con un id único, cuándo se enseña y su HTML).
+// Tira de cuenta.js (cuenta, abrirCuenta), interfaz.js (panelInicio) y tactil.js (modoTactil).
 
 const AVISOS = [
   { id: 'registro', repetirDias: 3, clase: 'importante',
@@ -17,6 +15,11 @@ const AVISOS = [
     mostrar: () => true,
     html: '<b>NUEVO</b><h2>Botones táctiles con más margen</h2>' +
       '<p>Nos avisasteis de que en el móvil los botones iban muy justos. Ahora toda la mitad izquierda de la pantalla es cruceta y toda la derecha, A y B: aunque falles por un poco, Bit salta y dispara.</p>' },
+  { id: 'gran-v21', clase: 'nuevo',
+    mostrar: () => true,
+    html: '<b>GRAN ACTUALIZACIÓN</b><h2>Mundo 2 · La Nube</h2>' +
+      '<p>Malware Smith ha escapado a la Nube: 10 niveles nuevos, el lugarteniente DDOS y un final en el que tendrás que luchar contra ti mismo. Se desbloquea al terminar el Mundo 1.</p>' +
+      '<p><b>Dificultad</b>: Fácil, Normal, Difícil (×1,5 puntos, insignia DIF en el ranking y la skin <b>OVERCLOCK</b> si terminas un mundo) y <b>Supervivencia</b>: todo el mundo seguido sin recargar batería, con su propio ranking.</p>' },
 ];
 
 const panelNovedades = document.getElementById('panelNovedades');
@@ -40,5 +43,5 @@ document.getElementById('cerrarNovedades').addEventListener('click', cerrarNoved
 document.getElementById('listaNovedades').addEventListener('click', e => {
   if (e.target.closest('[data-accion="cuenta"]')) { panelNovedades.hidden = true; abrirCuenta(); medir('novedades_registro'); }
 });
-// Se decide cuando ya se sabe si hay cuentas (y tras un instante, para que primero se vea el menú)
+// Lo decido cuando ya sé si hay cuentas (y espero un momento para que primero se vea el menú)
 Promise.resolve(cuenta.listo).finally(() => setTimeout(mostrarNovedades, 600));

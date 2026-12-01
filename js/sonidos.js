@@ -1,10 +1,8 @@
-// ==========================================================================
-// SONIDOS — efectos de 8 bits sintetizados con Web Audio (no hay archivos de audio).
-// sonido('salto'), sonido('moneda')… Cada efecto es una lista de notas con forma de onda,
+// Sonidos: efectos de 8 bits hechos con Web Audio (no hay ningún archivo de audio).
+// Se usan así: sonido('salto'), sonido('moneda')... Cada efecto es una lista de notas con su forma de onda,
 // frecuencia inicial y final, duración y volumen; 'ruido' es ruido blanco filtrado.
-// Comparte el AudioContext de la música si existe. Se activan/silencian en Ajustes › Sonido.
-// Usa: musica.js (musica.ac, volumen).
-// ==========================================================================
+// Comparte el AudioContext de la música si ya existe. Se activan o se silencian en Ajustes > Sonido.
+// Tira de musica.js (musica.ac y el volumen).
 
 const botonEfectos = document.getElementById('botonEfectos');
 const efectos = {
@@ -16,7 +14,7 @@ const efectos = {
     this.ac = musica.ac || new AC();
     this.salida = this.ac.createGain();
     this.salida.connect(this.ac.destination);
-    // 1 s de ruido blanco reutilizable
+    // 1 s de ruido blanco que reutilizo
     const n = this.ac.sampleRate, b = this.ac.createBuffer(1, n, n), d = b.getChannelData(0);
     for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
     this.ruido = b;
@@ -86,12 +84,12 @@ function sonido(nombre) {
     fuente.start(t0); fuente.stop(t0 + dur + 0.02);
   }
 }
-// Los gestos que activan la música también despiertan los efectos (móviles)
+// Los gestos que activan la música también despiertan los efectos (en el móvil)
 for (const tipo of ['touchend', 'pointerup', 'click', 'keydown']) {
   addEventListener(tipo, () => { const ac = efectos.contexto(); if (ac && ac.state !== 'running') ac.resume().catch(() => {}); }, { capture: true, passive: true });
 }
 
-// ---------- Sensación de golpe: sacudida, parón y destello ----------
+// ---- Sensación de golpe: sacudida, parón y destello ----
 let fuerzaTemblor = 3, congelado = 0, destello = 0, colorDestello = PAL.crema;
 function sacudir(segundos, fuerza = 3) { fuerzaTemblor = temblor > 0 ? Math.max(fuerzaTemblor, fuerza) : fuerza; temblor = Math.max(temblor, segundos); }
 function congelar(segundos) { congelado = Math.max(congelado, segundos); }

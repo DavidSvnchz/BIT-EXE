@@ -1,13 +1,9 @@
-// ==========================================================================
-// MÚSICA — bucle de musica/musica-bucle.ogg (o .mp3).
-// Con página servida por http usa Web Audio (bucle sin cortes); abierta con doble clic usa <audio>.
-// Empieza con la primera tecla o clic (los navegadores no dejan sonar nada antes).
-// Usa: los controles del apartado Sonido de index.html.
-// ==========================================================================
+// Música: el bucle de musica/musica-bucle.ogg (o el .mp3).
+// Si la página se sirve por http uso Web Audio (así el bucle no corta); si se abre con doble clic uso <audio>.
+// Empieza con la primera tecla o clic, porque los navegadores no dejan que suene nada antes.
+// La controlan los ajustes del apartado Sonido de index.html.
 
-// ============================================================
-// MÚSICA en bucle (empieza con la primera tecla o clic)
-// ============================================================
+// ---- Música en bucle (arranca con la primera tecla o clic) ----
 const elAudio = document.getElementById('musica');
 const botonMusica = document.getElementById('botonMusica');
 const sliderVolumen = document.getElementById('volumen');
@@ -18,10 +14,10 @@ const musica = {
   iniciar() {
     if (this.iniciada) { this.desbloquear(); return; }
     this.iniciada = true;
-    // iPhone: que suene como música aunque el móvil esté en silencio (Safari 17+)
+    // iPhone: para que suene como música aunque el móvil esté en silencio (Safari 17 o más)
     try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (err) {}
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (AC && location.protocol !== 'file:') {   // Web Audio: bucle sin cortes
+    if (AC && location.protocol !== 'file:') {   // Web Audio: el bucle sin cortes
       try {
         this.ac = new AC();
         this.ganancia = this.ac.createGain();
@@ -44,8 +40,8 @@ const musica = {
     }
     this.usarElemento();
   },
-  // Los móviles solo dejan arrancar el sonido en ciertos gestos (al levantar el dedo,
-  // un clic, una tecla): si quedó en pausa, se reanuda en el siguiente.
+  // Los móviles solo dejan arrancar el sonido con ciertos gestos (levantar el dedo,
+  // un clic, una tecla), así que si se quedó en pausa lo reanudo en el siguiente.
   desbloquear() {
     if (this.ac && this.ac.state !== 'running') this.ac.resume().catch(() => {});
     if (this.modo === 'elemento' && elAudio.paused && !document.hidden) elAudio.play().catch(() => {});
@@ -76,7 +72,7 @@ try {
 } catch (err) {}
 musica.aplicar();
 botonMusica.addEventListener('click', () => { musica.alternar(); musica.iniciar(); });
-// Gestos que los navegadores aceptan para activar el sonido (en el móvil, al levantar el dedo)
+// Gestos que aceptan los navegadores para activar el sonido (en el móvil, al levantar el dedo)
 for (const tipo of ['touchend', 'pointerup', 'click', 'keydown']) {
   addEventListener(tipo, () => musica.iniciar(), { capture: true, passive: true });
 }

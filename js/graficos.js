@@ -1,16 +1,12 @@
-// ==========================================================================
-// GRÁFICOS — el lienzo, el pixel art y los fondos (se dibuja todo una vez al cargar).
-// - Lienzo de 320×180 escalado a la ventana sin suavizar.
-// - dibujoPixel(): convierte dibujos de texto (una letra = un color) en imágenes.
-// - Skins de Bit: se crean recoloreando bit/bit-sprite.png (rojo, francotirador, acorazado, espada).
-// - Sprites de objetos, enemigos, jefe y los 4 fotogramas del tajo de la espada.
-// - Capas del fondo: estrellas, luna y dos filas de edificios.
-// Usa: configuracion.js.
-// ==========================================================================
+// Gráficos: el lienzo, el pixel art y los fondos (todo se dibuja una sola vez al cargar).
+// El lienzo es de 320x180 y se escala a la ventana sin suavizar.
+// dibujoPixel() convierte dibujos hechos con texto (cada letra es un color) en imágenes.
+// Las skins de Bit las saco recoloreando bit/bit-sprite.png (rojo, francotirador, acorazado, espada).
+// También están los sprites de objetos, enemigos, jefe y los 4 fotogramas del tajo de la espada,
+// y las capas del fondo: estrellas, luna y dos filas de edificios.
+// Tira de configuracion.js.
 
-// ============================================================
-// LIENZO Y ESCALADO (pixel art: sin suavizado)
-// ============================================================
+// ---- Lienzo y escalado (pixel art, sin suavizado) ----
 const lienzo = document.getElementById('juego');
 const ctx = lienzo.getContext('2d');
 ctx.imageSmoothingEnabled = false;
@@ -27,9 +23,7 @@ function ajustarTamano() {
 addEventListener('resize', ajustarTamano);
 ajustarTamano();
 
-// ============================================================
-// GRÁFICOS: sprite de Bit, skins, dibujos píxel a píxel y fondos
-// ============================================================
+// ---- Sprite de Bit, skins, dibujos píxel a píxel y fondos ----
 function azar(semilla) {   // pseudoaleatorio con semilla
   return () => {
     semilla |= 0; semilla = semilla + 0x6D2B79F5 | 0;
@@ -44,7 +38,7 @@ function crearCapa(ancho, alto, dibujar) {
   dibujar(c.getContext('2d'));
   return c;
 }
-// Dibujo de texto → imagen. Cada letra es un color; '.' es transparente.
+// Dibujo de texto a imagen. Cada letra es un color y '.' es transparente.
 const LETRAS = {
   D: PAL.dorado, C: PAL.crema, T: PAL.tinta2, L: PAL.lima, F: PAL.fucsia, N: PAL.noche, G: PAL.gris,
   A: PAL.cian, R: PAL.rojo, V: PAL.violeta, K: PAL.negro, P: PAL.acero, O: PAL.violetaOscuro
@@ -65,8 +59,8 @@ function dibujarImagen(img, x, y, voltear) {
   ctx.drawImage(img, 0, 0); ctx.restore();
 }
 
-// --- Bit y sus skins -------------------------------------------------
-// Las skins se crean cambiando los colores del sprite original píxel a píxel.
+// ---- Bit y sus skins ----
+// Las skins salen de cambiar los colores del sprite original píxel a píxel.
 const SKINS = {
   normal: null,
   rojo: {        // enchufe
@@ -75,23 +69,23 @@ const SKINS = {
   francotirador: {   // cañón láser
     cambios: { C8F135: PAL.cian, '33D6E6': PAL.rojoVivo, FF3D7F: PAL.crema, '2C264A': PAL.tinta, FFC43D: PAL.rojoVivo }
   },
-  acorazado: {   // campo de fuerza: cuerpo más grueso (contorno de acero alrededor del cuerpo)
+  acorazado: {   // campo de fuerza: el cuerpo más gordo (contorno de acero alrededor)
     cambios: { C8F135: PAL.gris, '2C264A': PAL.acero, FF3D7F: PAL.dorado },
     engordar: { color: 'C8F135', relleno: PAL.acero }
   },
-  espada: {      // espada frame: negro, ojos rojos, contorno violeta
+  espada: {      // espada frame: negro, ojos rojos y contorno violeta
     cambios: { C8F135: PAL.negro, '0A0812': '#2A0F3A', '33D6E6': PAL.rojoVivo, FF3D7F: PAL.violeta, FFC43D: PAL.rojoVivo, '2C264A': '#1A1022' },
     contorno: PAL.violeta
   }
 };
 const SKIN_DE_MEJORA = { enchufe: 'rojo', laser: 'francotirador', escudo: 'acorazado', espada: 'espada' };
-const hojas = {};          // nombre de skin → imagen de 192×24
-let altoCabeza = [4, 3, 2, 3, 4, 3, 2, 3];   // fila superior de cada fotograma (se recalcula)
+const hojas = {};          // nombre de la skin -> imagen de 192x24
+let altoCabeza = [4, 3, 2, 3, 4, 3, 2, 3];   // fila de arriba de cada fotograma (se vuelve a calcular)
 
 const SPRITE_RESPALDO = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMAAAAAYCAYAAACssfJFAAAAIGNIUk0AAHomAACAhAAA+gAAAIDoAAB1MAAA6mAAADqYAAAXcJy6UTwAAAAGYktHRAAAAAAAAPlDu38AAAAHdElNRQfqCxsAFCcAZxH1AAACJklEQVR42u2bMU7DMBSGHZSNgQlxgE5ITEiWGMjCiDgGK2eoegZWzsHYpQxBlTohMXGAiikDsxlQkOu6jh2/Zz8379+SOH6fP7ttkrZCcDgcDodz9FHNXOVmmHIo+q9yA+hRb42qblcoTG0nd+TfnK3B62Dyp8gU/Qc1Vs1cVatFcYLaTiqzP9s+qvx92D88vzdAqYJMbjNQNahOcG5+6v69ipcqqO2kurv4crZZbmfRNbD49RrsH4e/9i1gKxQ7CT6CICb6cvMhhBDi8/rKuk2Zn/3j8tdDJ5csKFUoT/AUEuN/8BMgtgCFmJylcPfB9o/dP2X/Xi8A7EALsl0u/Minne3T9fNe+7HvpJQnOAd/Sf6dBbFuYnRBff+HBC23s/99MXVcocxfkn/zcmyMf59LOkj+CruAzyBCJYXWeJTn1uMv6+/ovjH4Mf3rCyx0gQ4tzkNPq1z+Q59uQfPXrpPaTqpe8Lt43Tm+FLO9tj4wthpDgsb07csVcwOJyU/Jf0h/Y12O6QOC33kPAC0oZqBjagjj1S+MxQLRLyY/hv9UYzbPgfIPzV/7NsQCw1qgqYLBz/7T8Q8+BSpdkD6OtpOqNPbS/dtYbWPKxXeSWxBFKVPjN5lDbzJzJ4afxPcAKaKauRIP+vY92i8rOX/RnZu+XcdSJvjRHNZHsO3PEiUtUGx+LP8md7VaVLZ92P5y8XsNzPVPHspyjiXsn8PhcDgcDocDmF95ROWeQ9G9wgAAAABJRU5ErkJggg==';
 const spriteBit = new Image();
 spriteBit.onload = () => { if (!construirSkins(spriteBit)) { const r = new Image(); r.onload = () => construirSkins(r); r.src = SPRITE_RESPALDO; } };
-spriteBit.src = 'bit/bit-sprite.png';   // 8 fotogramas de 24×24 en fila
+spriteBit.src = 'bit/bit-sprite.png';   // 8 fotogramas de 24x24 en fila
 
 const hex = (d, i) => ((d[i] << 16) | (d[i + 1] << 8) | d[i + 2]).toString(16).toUpperCase().padStart(6, '0');
 function construirSkins(img) {
@@ -99,7 +93,7 @@ function construirSkins(img) {
   let datos;
   try {
     const base = crearCapa(192, 24, g => g.drawImage(img, 0, 0));
-    datos = base.getContext('2d').getImageData(0, 0, 192, 24);   // falla si la imagen viene de file://
+    datos = base.getContext('2d').getImageData(0, 0, 192, 24);   // esto falla si la imagen viene de file://
   } catch (err) { return false; }
   const d = datos.data, opaco = (x, y) => x >= 0 && y >= 0 && x < 192 && y < 24 && d[(y * 192 + x) * 4 + 3] > 0;
   altoCabeza = [...Array(8)].map((_, f) => {
@@ -116,7 +110,7 @@ function construirSkins(img) {
           const h = hex(d, i);
           pintar(x, y, skin.cambios[h] || '#' + h);
         } else {
-          // píxel vacío: ¿toca el cuerpo? → se engorda o se perfila
+          // píxel vacío: si toca el cuerpo, lo engordo o lo perfilo
           const vecinos = [[1, 0], [-1, 0], [0, 1], [0, -1]].filter(([dx, dy]) =>
             Math.floor((x + dx) / 24) === Math.floor(x / 24) && opaco(x + dx, y + dy));
           if (skin.engordar && vecinos.some(([dx, dy]) => hex(d, ((y + dy) * 192 + x + dx) * 4) === skin.engordar.color))
@@ -129,7 +123,7 @@ function construirSkins(img) {
   return true;
 }
 
-// --- Objetos (12×12) ------------------------------------------------
+// ---- Objetos (12x12) ----
 const IMG_OBJETO = {
   E: dibujoPixel([   // enchufe
     "...G....G...",
@@ -204,7 +198,7 @@ const IMG_OBJETO = {
 };
 const COLOR_OBJETO = { E: PAL.rojo, L: PAL.cian, C: PAL.cian, S: PAL.violeta, B: PAL.lima };
 
-// --- Escenario ------------------------------------------------------
+// ---- Escenario ----
 const capaEstrellas = crearCapa(512, ALTO, g => {
   const r = azar(9);
   for (let i = 0; i < 90; i++) {
@@ -249,7 +243,7 @@ function capaEdificios(ancho, semilla, color, minAlto, maxAlto, luces) {
 const capaLejana = capaEdificios(480, 4, PAL.tinta2, 60, 120, 0.02);
 const capaCercana = capaEdificios(416, 7, PAL.tinta, 40, 95, 0.10);
 
-// Medalla de 16×16: la meta de cada nivel (cinta fucsia y cian, disco dorado con estrella)
+// Medalla de 16x16, la meta de cada nivel (cinta fucsia y cian y disco dorado con estrella)
 const imgMedalla = dibujoPixel([
   "..FFAA....AAFF..",
   "..FFAA....AAFF..",
@@ -269,7 +263,7 @@ const imgMedalla = dibujoPixel([
   "......DDDD......",
 ]);
 
-// --- Enemigos ---------------------------------------------------------
+// ---- Enemigos ----
 const CUERPO_PATRULLERO = [
   "...FFFFFF...",
   "..FFFFFFFF..",
@@ -286,7 +280,7 @@ const imgPatrullero = [
   dibujoPixel([...CUERPO_PATRULLERO, "..F..FF..F..", ".F...FF...F."]),
   dibujoPixel([...CUERPO_PATRULLERO, "...F.FF.F...", "...F.FF.F..."]),
 ];
-const CUERPO_BLINDADO = [   // mira a la derecha; el escudo crema va delante
+const CUERPO_BLINDADO = [   // mira a la derecha y el escudo crema va delante
   "...GGGGG....",
   "..GPPPPPG.GG",
   ".GPPPPPPPGCG",
@@ -302,7 +296,7 @@ const imgBlindado = [
   dibujoPixel([...CUERPO_BLINDADO, "..G.G.G.G...", ".G...G...G.."]),
   dibujoPixel([...CUERPO_BLINDADO, "...G.G.G....", "...G.G.G...."]),
 ];
-const DIBUJO_TORRETA = [   // el cañón mira a la izquierda; E = ojo
+const DIBUJO_TORRETA = [   // el cañón mira a la izquierda; la E es el ojo
   "....GGGGGG....",
   "...GTTTTTTG...",
   "..GTTEEETTTG..",
@@ -435,18 +429,18 @@ const DIBUJO_JEFE = [
 ];
 const imgJefe = [dibujoPixel(DIBUJO_JEFE, { E: PAL.fucsia }), dibujoPixel(DIBUJO_JEFE, { E: PAL.rojoVivo, D: PAL.rojo })];   // fase 1 y fase 2
 
-// --- Tajo de la espada: 4 fotogramas píxel a píxel (mira a la derecha) ---
-// Cada fotograma mide 26×30; la empuñadura está en (3, 15).
+// ---- Tajo de la espada: 4 fotogramas píxel a píxel (mirando a la derecha) ----
+// Cada fotograma mide 26x30 y la empuñadura está en (3, 15).
 const imgTajo = [-70, -25, 25, 60].map((angFinal, f) => crearCapa(26, 30, g => {
   const hx = 3, hy = 15;
   const punto = (x, y, color) => { g.fillStyle = color; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
-  // estela: arco violeta oscuro desde -85° hasta el ángulo actual
+  // estela: arco violeta oscuro desde -85° hasta el ángulo que toque
   for (let a = -85; a <= angFinal; a += 3) {
     const rad = a * Math.PI / 180;
     const desde = f === 3 ? 14 : 9;
     for (let r = desde; r <= 20; r++) punto(hx + Math.cos(rad) * r, hy + Math.sin(rad) * r, r > 17 ? PAL.violeta : PAL.violetaOscuro);
   }
-  if (f < 3) {   // hoja: violeta con filo crema, empuñadura dorada
+  if (f < 3) {   // hoja violeta con el filo crema y la empuñadura dorada
     const rad = angFinal * Math.PI / 180;
     for (let r = 3; r <= 21; r++) {
       punto(hx + Math.cos(rad) * r, hy + Math.sin(rad) * r, r > 4 ? PAL.crema : PAL.dorado);
@@ -456,3 +450,28 @@ const imgTajo = [-70, -25, 25, 60].map((angFinal, f) => crearCapa(26, 30, g => {
     punto(hx, hy, PAL.dorado); punto(hx + 1, hy, PAL.dorado);
   }
 }));
+
+// ---- Virus del Mundo 2 (La Nube): los mismos dibujos con colores de tormenta y ojos cian ----
+const COLORES_NUBE = {
+  [PAL.fucsia]: '#3FE0FF', [PAL.acero]: '#5A4BA8', [PAL.tinta2]: '#3E3285', [PAL.tinta]: '#271D5C',
+  [PAL.gris]: '#A9B4FF', [PAL.noche]: '#140F2C', [PAL.violeta]: '#7C5CFF', [PAL.violetaOscuro]: '#3B2A8F'
+};
+function recolorear(img, cambios) {
+  const tabla = {};
+  for (const [de, a] of Object.entries(cambios)) tabla[de.toUpperCase()] = [parseInt(a.slice(1, 3), 16), parseInt(a.slice(3, 5), 16), parseInt(a.slice(5, 7), 16)];
+  return crearCapa(img.width, img.height, g => {
+    g.drawImage(img, 0, 0);
+    const d = g.getImageData(0, 0, img.width, img.height);
+    for (let i = 0; i < d.data.length; i += 4) {
+      if (!d.data[i + 3]) continue;
+      const hexa = '#' + [0, 1, 2].map(k => d.data[i + k].toString(16).padStart(2, '0')).join('').toUpperCase();
+      const n = tabla[hexa];
+      if (n) { d.data[i] = n[0]; d.data[i + 1] = n[1]; d.data[i + 2] = n[2]; }
+    }
+    g.putImageData(d, 0, 0);
+  });
+}
+const IMG_RED = { patrullero: imgPatrullero, blindado: imgBlindado, torreta: imgTorreta, rafaga: imgRafaga,
+  volador: imgVolador, saltador: imgSaltador, cazador: imgCazador };
+const IMG_NUBE = {};
+for (const [k, lista] of Object.entries(IMG_RED)) IMG_NUBE[k] = lista.map(img => recolorear(img, COLORES_NUBE));

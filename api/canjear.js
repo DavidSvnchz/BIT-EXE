@@ -1,12 +1,12 @@
-// Canje de códigos de skins — función de Vercel (Node, sin dependencias), en la misma base de
-// datos Upstash que el ranking.
-// POST /api/canjear  JSON { codigo, dispositivo } → { skin } o { error }
-// Un código es un hash en Redis:  bitexe:codigo:<CODIGO>  con  skin (p. ej. prime)  y  max (dispositivos).
-// Crear uno (Upstash › CLI):  HSET bitexe:codigo:BIT-ABCD-1234 skin prime max 3
+// Canje de códigos de skins. Es una función de Vercel (Node, sin dependencias) que usa la misma
+// base de datos de Upstash que el ranking.
+// POST /api/canjear con JSON { codigo, dispositivo } -> devuelve { skin } o { error }
+// Cada código es un hash en Redis: bitexe:codigo:<CODIGO> con skin (por ejemplo prime) y max (dispositivos).
+// Para crear uno (Upstash > CLI): HSET bitexe:codigo:BIT-ABCD-1234 skin prime max 3
 // El mismo dispositivo puede canjearlo las veces que quiera (por si borra los datos); uno nuevo
-// cuenta para el máximo. Freno: 8 intentos por minuto y por IP, para que no se adivinen códigos.
-// Con sesión iniciada (api/cuenta.js), la skin se guarda en la cuenta y el código cuenta como UN
-// dispositivo aunque el jugador entre desde varios: no se pierde nunca.
+// cuenta para el máximo. Como freno, 8 intentos por minuto y por IP, para que nadie vaya probando códigos.
+// Si tienes la sesión iniciada (api/cuenta.js), la skin se guarda en la cuenta y el código cuenta como UN
+// solo dispositivo aunque entres desde varios, así no se pierde nunca.
 
 const URL_DB = process.env.KV_REST_API_URL || process.env.UPSTASH_REDIS_REST_URL;
 const TOKEN_DB = process.env.KV_REST_API_TOKEN || process.env.UPSTASH_REDIS_REST_TOKEN;

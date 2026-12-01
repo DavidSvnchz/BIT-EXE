@@ -1,21 +1,56 @@
-// ==========================================================================
-// DIBUJO — pinta un fotograma en el lienzo.
-// Orden: cielo y fondos con paralaje → casillas visibles → enemigos → Bit (con su skin y
-// complementos) → proyectiles, rayos, partículas → puntos flotantes.
-// No cambia el estado del juego: solo lo lee.
-// Usa: graficos.js, estado.js.
-// ==========================================================================
+// Dibujo: pinta un fotograma en el lienzo.
+// Va por capas: cielo y fondos con paralaje, casillas visibles, enemigos, Bit (con su skin y
+// complementos), proyectiles, rayos, partículas y los puntos flotantes.
+// Aquí no se cambia nada del estado del juego, solo se lee.
+// Tira de graficos.js y estado.js.
 
-// ============================================================
-// DIBUJO
-// ============================================================
 function capaRepetida(img, factor, y) {
   const off = -Math.floor(camX * factor) % img.width;
   for (let x = off; x < ANCHO; x += img.width) ctx.drawImage(img, x, y);
 }
 
+// Suelo de nube (Mundo 2): bultos esponjosos arriba, esquinas redondeadas, la parte de abajo en sombra y unos rizos por dentro
+// Altura del borde de la nube en cada píxel del mundo: bultos redondos de 24 px, cada uno de un tamaño
+function altoNube(X) {
+  const k = Math.floor(X / 24), p = (X % 24) - 11.5, alto = 4 + ((k * 7) % 4);
+  return Math.round(2 + alto * Math.sqrt(Math.max(0, 1 - (p / 12) ** 2)));
+}
+function casillaNube(c, f, x, y) {
+  const arr = !esSolida(c, f - 1), izq = !esSolida(c - 1, f), der = !esSolida(c + 1, f), abj = !esSolida(c, f + 1);
+  const [cuerpo, sombra] = tema.suelo, brillo = tema.borde;
+  const h = (c * 7 + f * 13) % 5;   // un "azar" que siempre da lo mismo para cada casilla
+  // cuerpo
+  ctx.fillStyle = cuerpo;
+  ctx.fillRect(x, y, T, T);
+  if (arr) {   // los bultos asoman por encima de la casilla
+    for (let i = 0; i < T; i++) {
+      let alto = altoNube(c * T + i);
+      if (izq) alto = Math.min(alto, i);          // en los extremos se redondea
+      if (der) alto = Math.min(alto, T - 1 - i);
+      ctx.fillStyle = cuerpo; ctx.fillRect(x + i, y - alto + 3, 1, alto);
+      ctx.fillStyle = brillo; ctx.fillRect(x + i, y - alto + 3, 1, 2);           // ribete de luz
+    }
+  }
+  // esquinas redondeadas a los lados (las recorto pintando encima el color del cielo)
+  const recorte = (cx, cy) => { ctx.fillStyle = tema.cielo; ctx.fillRect(cx, cy, 1, 1); };
+  const y0 = arr ? 3 : 0, alto = T - y0 - (abj ? 3 : 0);
+  if (izq) { ctx.fillStyle = brillo; ctx.fillRect(x, y + y0, 1, alto); if (abj) { recorte(x, y + T - 1); recorte(x, y + T - 2); recorte(x + 1, y + T - 1); } }
+  if (der) { ctx.fillStyle = sombra; ctx.fillRect(x + T - 1, y + y0, 1, alto); if (abj) { recorte(x + T - 1, y + T - 1); recorte(x + T - 1, y + T - 2); recorte(x + T - 2, y + T - 1); } }
+  // si la nube se acaba aquí, la parte de abajo va en sombra
+  if (abj) { ctx.fillStyle = sombra; ctx.fillRect(x + (izq ? 2 : 0), y + T - 3, T - (izq ? 2 : 0) - (der ? 2 : 0), 2); }
+  // rizos por dentro (arcos de sombra que le dan volumen)
+  if (!arr || f % 2) {
+    ctx.fillStyle = sombra;
+    const rx = x + 2 + h * 2, ry = y + 6 + (h % 3) * 2;
+    ctx.fillRect(rx, ry + 2, 1, 1); ctx.fillRect(rx + 1, ry + 3, 3, 1); ctx.fillRect(rx + 4, ry + 2, 1, 1);
+    if (h > 1) { const sx = x + ((h * 5 + 3) % 10), sy = y + 12 - h; ctx.fillRect(sx, sy, 1, 1); ctx.fillRect(sx + 1, sy + 1, 2, 1); ctx.fillRect(sx + 3, sy, 1, 1); }
+  }
+  if (arr && h % 2) { ctx.fillStyle = brillo; ctx.fillRect(x + 4 + h, y + 5, 2, 1); }   // brillo suelto
+}
+
 function dibujarCasilla(v, c, f, x, y) {
-  if (v === SUELO) {
+  if (v === SUELO && tema.nube) casillaNube(c, f, x, y);
+  else if (v === SUELO) {
     ctx.fillStyle = tema.suelo[0]; ctx.fillRect(x, y, T, T);
     ctx.fillStyle = tema.suelo[1];
     ctx.fillRect(x, y + 7, T, 1); ctx.fillRect(x, y + 15, T, 1);
@@ -24,7 +59,7 @@ function dibujarCasilla(v, c, f, x, y) {
     if (!esSolida(c - 1, f)) ctx.fillRect(x, y, 1, T);
     if (!esSolida(c + 1, f)) ctx.fillRect(x + T - 1, y, 1, T);
     if (!esSolida(c, f - 1)) {
-      ctx.fillStyle = PAL.lima; ctx.fillRect(x, y, T, 2);
+      ctx.fillStyle = tema.borde || PAL.lima; ctx.fillRect(x, y, T, 2);
       ctx.fillStyle = tema.suelo[0]; ctx.fillRect(x, y + 2, T, 1);
     }
   } else if (v === MONEDA) {
@@ -51,7 +86,7 @@ function dibujarCasilla(v, c, f, x, y) {
     ctx.fillStyle = b === 0 ? PAL.crema : PAL.dorado;
     ctx.fillRect(x + [1, 14, 8][b], y + [1, 0, -3][b], 1, 1);
   } else if (IMG_OBJETO[v]) {
-    // objeto: flota, con un halo de su color que gira
+    // objeto: flota y tiene un halo de su color dando vueltas
     const bote = Math.round(Math.sin(tiempo * 3 + c) * 2);
     const k = Math.floor(tiempo * 10) % 8;
     ctx.fillStyle = COLOR_OBJETO[v];
@@ -63,18 +98,22 @@ function dibujarCasilla(v, c, f, x, y) {
 
 function dibujarEnemigos(cx, cy) {
   const anim = Math.floor(tiempo * 6) % 2;
+  dibujarArena(cx, cy);   // las barreras del lugarteniente, o las "Z" si está dormido (tenientes.js)
+  const I = mundoDe(nivelActual).numero === 2 ? IMG_NUBE : IMG_RED;   // en La Nube uso los virus de nube
   for (const e of enemigos) {
     if (e.golpe > 0 && Math.floor(e.golpe * 40) % 2) continue;
     const x = Math.round(e.x) - cx, y = Math.round(e.y) - cy;
     if (x < -24 || x > ANCHO + 24) continue;
     switch (e.tipo) {
-      case 'patrullero': dibujarImagen(imgPatrullero[anim], x, y, e.vx < 0); break;
-      case 'blindado':   dibujarImagen(imgBlindado[anim], x, y, e.vx < 0); break;
-      case 'torreta':    dibujarImagen(imgTorreta[e.recarga < 0.35 ? 1 : 0], x, y, e.mira > 0); break;
-      case 'rafaga':     dibujarImagen(imgRafaga[e.recarga < 0.45 || e.cola > 0 ? 1 : 0], x, y, e.mira > 0); break;
-      case 'volador':    dibujarImagen(imgVolador[Math.floor(tiempo * 10) % 2], x, y - (anim ? 0 : 1), e.vx < 0); break;
-      case 'saltador':   dibujarImagen(imgSaltador[e.enSuelo && e.espera < 0.3 ? 1 : 0], x, y, bit.x < e.x); break;
-      case 'cazador':    dibujarImagen(imgCazador[Math.floor(tiempo * 12) % 2], x, y, e.vx < 0); break;
+      case 'patrullero': dibujarImagen(I.patrullero[anim], x, y, e.vx < 0); break;
+      case 'blindado':   dibujarImagen(I.blindado[anim], x, y, e.vx < 0); break;
+      case 'torreta':    dibujarImagen(I.torreta[e.recarga < 0.35 ? 1 : 0], x, y, e.mira > 0); break;
+      case 'rafaga':     dibujarImagen(I.rafaga[e.recarga < 0.45 || e.cola > 0 ? 1 : 0], x, y, e.mira > 0); break;
+      case 'volador':    dibujarImagen(I.volador[Math.floor(tiempo * 10) % 2], x, y - (anim ? 0 : 1), e.vx < 0); break;
+      case 'saltador':   dibujarImagen(I.saltador[e.enSuelo && e.espera < 0.3 ? 1 : 0], x, y, bit.x < e.x); break;
+      case 'cazador':    dibujarImagen(I.cazador[Math.floor(tiempo * 12) % 2], x, y, e.vx < 0); break;
+      case 'escena':     dibujarEscena(e, x, y); break;
+      case 'corrupto':   dibujarCorrupto(e, x, y); break;
       case 'teniente':   dibujarTeniente(e, x, y); break;
       case 'jefe': {
         ctx.drawImage(imgJefe[e.fase2 ? 1 : 0], x, y);
@@ -90,7 +129,7 @@ function dibujarEnemigos(cx, cy) {
   }
 }
 
-// Píxel relativo al sprite de Bit (24×24), volteado si mira a la izquierda
+// Píxel relativo al sprite de Bit (24x24), dado la vuelta si mira a la izquierda
 function pixelBit(px, py, lx, ly, w, h, color) {
   ctx.fillStyle = color;
   ctx.fillRect(bit.mira < 0 ? px + 24 - lx - w : px + lx, py + ly, w, h);
@@ -101,7 +140,7 @@ function dibujarBit(cx, cy) {
   const px = Math.round(j.x + CAJA.dx) - cx, py = Math.round(j.y + CAJA.dy) - cy;
   const cab = altoCabeza[j.fotograma] || 4;
   const skin = mejora ? SKIN_DE_MEJORA[mejora] : 'normal';
-  const hoja = hojaBit(skin);   // skins.js: clásico o Bit Prime (holograma animado)
+  const hoja = hojaBit(skin);   // skins.js: clásico, Bit Prime (holograma animado) o la skin que toque
 
   // Fantasmas del teletransporte
   for (const f of fantasmas) {
@@ -117,7 +156,7 @@ function dibujarBit(cx, cy) {
 
   if (!hoja || (j.parpadeo > 0 && Math.floor(j.parpadeo * 15) % 2)) return;
 
-  // Detrás del cuerpo: bufanda del francotirador y espada envainada
+  // Detrás del cuerpo: la bufanda del francotirador y la espada envainada
   if (mejora === 'laser') {
     const ola = Math.floor(tiempo * 8) % 2;
     pixelBit(px, py, 5, cab + 8, 2, 1, PAL.fucsia);
@@ -135,7 +174,7 @@ function dibujarBit(cx, cy) {
   ctx.restore();
   primeDelante(px, py, cab);  // corona de Bit Prime
 
-  // Delante del cuerpo
+  // Por delante del cuerpo
   if (mejora === 'laser') {
     // cañón láser con la punta cargándose
     pixelBit(px, py, 15, cab + 7, 9, 2, PAL.gris);
@@ -145,7 +184,7 @@ function dibujarBit(cx, cy) {
     pixelBit(px, py, 9, cab + 4, 2, 1, PAL.crema);   // mira telescópica
   }
   if (mejora === 'escudo') {
-    // burbuja de fuerza: puntos que giran; más débil cuantos más golpes
+    // burbuja de fuerza: puntos que giran, más flojos cuantos más golpes lleva
     const n = 18, giro = tiempo * 2, fuerza = 1 - golpesEscudo / ESCUDO.golpesMax;
     const ccx = px + 12, ccy = py + cab + 8;
     for (let i = 0; i < n; i++) {
@@ -175,9 +214,14 @@ function dibujarProyectiles(cx, cy) {
       ctx.fillStyle = PAL.crema; ctx.fillRect(p.vx > 0 ? x + p.w - 2 : x, y + 1, 2, 1);
       if (p.color === PAL.rojoVivo) { ctx.fillStyle = PAL.dorado; ctx.fillRect(p.vx > 0 ? x - 2 : x + p.w, y + 1, 2, 1); }
     } else {
-      if (p.spam) {   // correo basura: sobre crema con sello fucsia
+      if (p.spam) {   // correo basura: un sobre crema con sello fucsia
         ctx.fillStyle = PAL.crema; ctx.fillRect(x, y, 6, 4);
         ctx.fillStyle = PAL.fucsia; ctx.fillRect(x + 1, y + 1, 1, 1); ctx.fillRect(x + 4, y + 1, 1, 1); ctx.fillRect(x + 2, y + 2, 2, 1);
+        continue;
+      }
+      if (p.corrupto) {   // disparos de Bit corrupto: el lima invertido
+        ctx.fillStyle = PAL.fucsia; ctx.fillRect(x, y, p.w, p.h);
+        ctx.fillStyle = PAL.lima; ctx.fillRect(p.vx > 0 ? x + p.w - 2 : x, y + 1, 2, 1);
         continue;
       }
       if (p.grande) {
@@ -209,7 +253,7 @@ function dibujarProyectiles(cx, cy) {
   }
 }
 
-// Cifras de 3×5 píxeles para los puntos flotantes
+// Cifras de 3x5 píxeles para los puntos flotantes
 const CIFRAS = {
   '0': '111101101101111', '1': '010110010010111', '2': '111001111100111', '3': '111001111001111',
   '4': '101101111001001', '5': '111100111001111', '6': '111100111101111', '7': '111001010010010',
@@ -232,7 +276,7 @@ function dibujar() {
 
   ctx.fillStyle = tema.cielo; ctx.fillRect(0, 0, ANCHO, ALTO);   // cada zona tiene su cielo (zonas.js)
   capaRepetida(capaEstrellas, 0.05, 0);
-  ctx.drawImage(capaLuna, 262 - Math.floor(camX * 0.02), 14);
+  if (!tema.sinLuna) ctx.drawImage(capaLuna, 262 - Math.floor(camX * 0.02), 14);
   capaRepetida(tema.lejana, 0.2, Math.round(30 - cy * 0.3));
   capaRepetida(tema.cercana, 0.45, Math.round(48 - cy * 0.5));
   dibujarAmbiente();
@@ -247,11 +291,12 @@ function dibujar() {
   dibujarCarteles(cx, cy);
   dibujarControles(cx, cy);
   dibujarEnemigos(cx, cy);
+  dibujarLluvia(cx, cy);   // mejoras cayendo en el interior de Bit (corrupto.js)
   dibujarBit(cx, cy);
   dibujarProyectiles(cx, cy);
   for (const tx of textos) if (Math.floor(tx.t * 20) % 2 || tx.t < 0.6)
     textoPixel(tx.txt, Math.round(tx.x) - cx, Math.round(tx.y) - cy, tx.malo ? PAL.fucsia : PAL.dorado);
-  if (destello > 0) {   // destello de pantalla al recibir un golpe o al caer el jefe
+  if (destello > 0) {   // destello en la pantalla cuando te dan o cuando cae el jefe
     ctx.globalAlpha = Math.min(0.45, destello * 3);
     ctx.fillStyle = colorDestello; ctx.fillRect(0, 0, ANCHO, ALTO);
     ctx.globalAlpha = 1;

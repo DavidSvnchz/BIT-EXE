@@ -1,15 +1,11 @@
-// ==========================================================================
-// INTERFAZ — todo lo que es HTML encima del juego.
-// - Ajustes: pestañas Sonido / Controles y la captura de teclas nuevas.
-// - Marcador: batería, monedas, puntos, mejora activa, avisos flotantes y barra del jefe.
-// - Selector de nivel de la pantalla de inicio.
-// - Ranking: guardar nombre, top 10 en el navegador, paneles de fin y menú.
-// Usa: estado.js, controles.js, configuracion.js.
-// ==========================================================================
+// Interfaz: todo lo que es HTML por encima del juego.
+// Ajustes, con las pestañas Sonido y Controles y la captura de teclas nuevas.
+// El marcador: batería, monedas, puntos, mejora activa, avisos flotantes y barra del jefe.
+// El selector de nivel de la pantalla de inicio.
+// El ranking: guardar el nombre, el top 10 del navegador y los paneles del final y del menú.
+// Tira de estado.js, controles.js y configuracion.js.
 
-// ============================================================
-// AJUSTES: pestañas Sonido / Controles (el juego se pausa)
-// ============================================================
+// ---- Ajustes: pestañas Sonido y Controles (mientras están abiertos el juego se pausa) ----
 const panelAjustes = document.getElementById('panelAjustes');
 const tablaControles = document.getElementById('tablaControles');
 const avisoTecla = document.getElementById('avisoTecla');
@@ -17,6 +13,8 @@ const ajustesAbiertos = () => !panelAjustes.hidden;
 
 function abrirAjustes() {
   panelAjustes.hidden = false;
+  const salir = document.getElementById('salirNivel');
+  salir.hidden = estado !== 'jugando'; salir.textContent = 'SALIR DEL NIVEL'; delete salir.dataset.confirmar;
   pulsadas.clear(); pedidas.clear();
   document.getElementById('cerrarAjustes').focus();
 }
@@ -29,6 +27,15 @@ function cerrarAjustes() {
 }
 document.getElementById('abrirAjustes').addEventListener('click', e => { e.currentTarget.blur(); abrirAjustes(); });
 document.getElementById('cerrarAjustes').addEventListener('click', cerrarAjustes);
+// Salir del nivel sin tener que esperar a perder: el primer toque pide confirmación y el segundo te lleva al menú
+document.getElementById('salirNivel').addEventListener('click', e => {
+  const b = e.currentTarget;
+  if (!b.dataset.confirmar) { b.dataset.confirmar = '1'; b.textContent = '¿SEGURO? PULSA OTRA VEZ'; return; }
+  cerrarAjustes();
+  if (typeof reanudar === 'function') reanudar();
+  medir('abandona', { nivel: etiqueta(nivelActual), desde: 'ajustes' });
+  irAlMenu();
+});
 
 const PESTANAS = [['tabSonido', 'apSonido'], ['tabControles', 'apControles']];
 for (const [tab, ap] of PESTANAS) {
@@ -143,41 +150,103 @@ function mostrarAviso(texto, segundos = 1.8) {
 }
 
 function pintarSelector() {
-  document.getElementById('nivelSel').innerHTML = 'NIVEL ' + etiqueta(nivelElegido) +
-    '<small>' + escaparHTML(NIVELES[nivelElegido].nombre) + ' · ' + (nivelElegido + 1) + ' de ' + NIVELES.length + (nivelElegido < nivelMaximo || nivelMaximo === NIVELES.length - 1 ? '' : ' · nuevo') + '</small>' +
-    (typeof estrellas !== 'undefined' ? '<span class="estrellas-sel" title="Nivel · todas las monedas · sin golpes">' + textoEstrellas(estrellas[nivelElegido] || 0) +
-      (typeof records !== 'undefined' && records[nivelElegido] ? ' <i>' + formatoTiempo(records[nivelElegido]) + '</i>' : '') + '</span>' : '');
-  document.getElementById('nivelMenos').disabled = nivelElegido <= 0;
-  document.getElementById('nivelMas').disabled = nivelElegido >= nivelMaximo;
+  const M = mundoDe(nivelElegido), total = M.fin - M.inicio + 1;
+  if (modo === 'supervivencia') {   // en supervivencia se elige el mundo, no el nivel
+    document.getElementById('nivelSel').innerHTML = 'SUPERVIVENCIA · MUNDO ' + M.numero +
+      '<small>' + M.nombre + ' · ' + total + ' niveles seguidos · la batería no se recarga</small>';
+    document.getElementById('nivelMenos').disabled = M.numero === 1;
+    document.getElementById('nivelMas').disabled = !(MUNDOS[M.numero] && nivelMaximo >= MUNDOS[M.numero].inicio);
+  } else {
+    document.getElementById('nivelSel').innerHTML = 'NIVEL ' + etiqueta(nivelElegido) +
+      '<small>' + escaparHTML(NIVELES[nivelElegido].nombre) + ' · ' + numeroEnMundo(nivelElegido) + ' de ' + total + (nivelElegido < nivelMaximo || nivelMaximo === NIVELES.length - 1 ? '' : ' · nuevo') + '</small>' +
+      (typeof estrellas !== 'undefined' ? '<span class="estrellas-sel" title="Nivel · todas las monedas · sin golpes">' + textoEstrellas(estrellas[nivelElegido] || 0) +
+        (typeof records !== 'undefined' && records[nivelElegido] ? ' <i>' + formatoTiempo(records[nivelElegido]) + '</i>' : '') + '</span>' : '');
+    document.getElementById('nivelMenos').disabled = nivelElegido <= 0;
+    document.getElementById('nivelMas').disabled = nivelElegido >= nivelMaximo;
+  }
+  pintarMundos();
 }
 function elegirNivel(d) {
-  nivelElegido = Math.max(0, Math.min(nivelMaximo, nivelElegido + d));
+  if (modo === 'supervivencia') {
+    const n = mundoDe(nivelElegido).numero - 1 + d;
+    if (MUNDOS[n] && nivelMaximo >= MUNDOS[n].inicio) nivelElegido = MUNDOS[n].inicio;
+  } else nivelElegido = Math.max(0, Math.min(nivelMaximo, nivelElegido + d));
   pintarSelector();
 }
+// Tarjetas de los mundos: se ilumina la del mundo elegido; el Mundo 2 se abre al terminar el 1
+function pintarMundos() {
+  for (const el of document.querySelectorAll('.mundos [data-mundo]')) {
+    const M = MUNDOS[Number(el.dataset.mundo) - 1], abierto = nivelMaximo >= M.inicio;
+    el.classList.toggle('activo', mundoDe(nivelElegido) === M);
+    el.classList.toggle('bloqueado', !abierto);
+    el.disabled = !abierto;
+    let n = 0;
+    if (typeof estrellas !== 'undefined') for (let i = M.inicio; i <= M.fin; i++) n += contarEstrellas(estrellas[i] || 0);
+    el.querySelector('.info').innerHTML = abierto ? M.nombre + ' · <em>★ ' + n + '/' + (M.fin - M.inicio + 1) * 3 + '</em>' : 'Termina el Mundo 1';
+  }
+}
+document.querySelector('.mundos').addEventListener('click', e => {
+  const b = e.target.closest('[data-mundo]');
+  if (!b || b.disabled) return;
+  b.blur();
+  const M = MUNDOS[Number(b.dataset.mundo) - 1];
+  nivelElegido = modo === 'supervivencia' ? M.inicio : Math.min(nivelMaximo, M.fin, Math.max(M.inicio, nivelElegido >= M.inicio && nivelElegido <= M.fin ? nivelElegido : Math.min(nivelMaximo, M.fin)));
+  sonido('menu');
+  pintarSelector();
+});
+// Dificultad: Fácil, Normal, Difícil o Supervivencia (se queda guardada en el navegador)
+function pintarDificultad() {
+  const actual = modo === 'supervivencia' ? 'supervivencia' : dificultad;
+  for (const b of document.querySelectorAll('.dificultad [data-dif]')) b.setAttribute('aria-pressed', String(b.dataset.dif === actual));
+  const nota = { facil: 'Menos virus y más batería · puntos ×0,5', normal: 'El juego tal cual', dificil: 'Virus más rápidos y duros · puntos ×1,5 · skin OVERCLOCK al terminar un mundo',
+    supervivencia: 'Todo el mundo seguido sin recargar batería · ranking propio' }[actual];
+  document.getElementById('notaDificultad').textContent = nota;
+}
+document.querySelector('.dificultad').addEventListener('click', e => {
+  const b = e.target.closest('[data-dif]');
+  if (!b) return;
+  b.blur();
+  if (b.dataset.dif === 'supervivencia') { modo = 'supervivencia'; nivelElegido = mundoDe(nivelElegido).inicio; }
+  else { modo = 'normal'; dificultad = b.dataset.dif; }
+  try { localStorage.setItem('bit-dificultad', b.dataset.dif); } catch (err) {}
+  sonido('menu');
+  medir('dificultad', { opcion: b.dataset.dif });
+  pintarDificultad(); pintarSelector();
+});
+pintarDificultad();
 document.getElementById('nivelMenos').addEventListener('click', e => { e.currentTarget.blur(); elegirNivel(-1); });
 document.getElementById('nivelMas').addEventListener('click', e => { e.currentTarget.blur(); elegirNivel(1); });
 pintarSelector();
 
-// ---------- Ranking: mundial (api/ranking.js en Vercel) y, de respaldo, el de este navegador ----------
+// ---- Ranking: el mundial (api/ranking.js en Vercel) y, si falla, el de este navegador ----
 const formRanking = document.getElementById('formRanking');
 const inputNombre = document.getElementById('nombreRanking');
-function leerRanking() {
+// Hay un ranking por mundo y modo (Supervivencia va aparte). El del Mundo 1 normal sigue usando la clave de siempre.
+const D_NUM = { facil: 0, normal: 1, dificil: 2 };
+const tableroPartida = () => ({ mundo: partida.mundo || 1, modo: partida.modo || 'normal' });
+const claveLocal = t => 'bit-ranking' + (t.modo === 'supervivencia' ? '-s' + t.mundo : t.mundo === 1 ? '' : '-m' + t.mundo);
+const nombreTablero = t => (t.modo === 'supervivencia' ? 'SUPERVIVENCIA' : 'RANKING') + ' · MUNDO ' + t.mundo;
+function leerRanking(t = tableroPartida()) {
   try {
-    const r = JSON.parse(localStorage.getItem('bit-ranking'));
+    const r = JSON.parse(localStorage.getItem(claveLocal(t)));
     return Array.isArray(r) ? r.filter(e => e && typeof e.puntos === 'number').slice(0, RANKING_MAX) : [];
   } catch (err) { return []; }
 }
-const mundial = { lista: null };   // null = no disponible (sin conexión, sin configurar o con doble clic)
-function pedirMundial(opciones) {
+const mundial = { lista: null, tablero: null };   // lista null = no disponible (sin conexión, sin configurar o abierto con doble clic)
+function pedirMundial(opciones, t = tableroPartida()) {
   if (!/^https?:$/.test(location.protocol)) return Promise.reject(new Error('local'));
   const control = new AbortController();
   const espera = setTimeout(() => control.abort(), 5000);
-  return fetch('/api/ranking', { ...opciones, signal: control.signal, headers: { 'Content-Type': 'application/json' } })
+  const url = '/api/ranking' + (opciones.method === 'POST' ? '' : '?mundo=' + t.mundo + '&modo=' + t.modo);
+  return fetch(url, { ...opciones, signal: control.signal, headers: { 'Content-Type': 'application/json' } })
     .then(r => r.ok ? r.json() : Promise.reject(new Error(r.status)))
-    .then(d => { if (Array.isArray(d.top)) mundial.lista = d.top; return d; })
+    .then(d => { if (Array.isArray(d.top)) { mundial.lista = d.top; mundial.tablero = claveLocal(t); } return d; })
     .finally(() => clearTimeout(espera));
 }
-function cargarMundial() { return pedirMundial({}).catch(() => {}); }
+function cargarMundial(t = tableroPartida()) {
+  if (mundial.tablero !== claveLocal(t)) mundial.lista = null;   // la lista que había cargada era de otro ranking
+  return pedirMundial({}, t).catch(() => {});
+}
 cargarMundial();
 function entraEnRanking(p) {
   const r = leerRanking(), m = mundial.lista;
@@ -185,32 +254,36 @@ function entraEnRanking(p) {
     (m !== null && (m.length < RANKING_MAX || p > m[m.length - 1].puntos)));
 }
 function anadirRanking(nombre, puntos, nivel) {
-  const r = leerRanking(), entrada = { nombre, puntos, mundo: MUNDO.numero, nivel, fecha: Date.now() };
+  const t = tableroPartida();
+  const r = leerRanking(t), entrada = { nombre, puntos, mundo: t.mundo, nivel, d: D_NUM[partida.dif], fecha: Date.now() };
   r.push(entrada);
   r.sort((a, b) => b.puntos - a.puntos);
   const top = r.slice(0, RANKING_MAX);
-  try { localStorage.setItem('bit-ranking', JSON.stringify(top)); } catch (err) {}
+  try { localStorage.setItem(claveLocal(t), JSON.stringify(top)); } catch (err) {}
   return top.indexOf(entrada);
 }
-function pintarRanking(tbody, maxFilas, resaltar, lista) {
-  const r = lista || leerRanking();
+function pintarRanking(tbody, maxFilas, resaltar, lista, t = tableroPartida()) {
+  const r = lista || leerRanking(t);
   tbody.innerHTML = r.length ? r.slice(0, maxFilas).map((e, i) =>
     '<tr' + (i === resaltar ? ' class="nuevo"' : '') + '><td>' + (i + 1) + '</td><td>' + escaparHTML(e.nombre) + (SALON_FAMA.some(h => h.nombre === e.nombre) ? ' <span class="corona" title="Salón de la fama">♛</span>' : '') +
+    (Number(e.d) === 2 ? ' <span class="insignia-dificil" title="Hecho en DIFÍCIL">DIF</span>' : '') +
     '</td><td>' + escaparHTML(Number(e.puntos)) + '</td><td>' + escaparHTML((Number(e.mundo) || 1) + '-' + (Number(e.nivel) || '?')) + '</td></tr>').join('')
     : '<tr><td colspan="4">Todavía no hay puntuaciones.</td></tr>';
 }
 function mostrarRankingFin(resaltar, esMundial) {
-  const tabla = document.getElementById('rankingFin');
+  const tabla = document.getElementById('rankingFin'), t = tableroPartida();
   if (esMundial === undefined) esMundial = mundial.lista !== null && resaltar < 0;
   pintarRanking(tabla.querySelector('tbody'), 5, resaltar, esMundial ? mundial.lista : null);
   tabla.hidden = false;
-  document.getElementById('tipoRankingFin').textContent = esMundial ? 'RANKING MUNDIAL' : 'RANKING DE ESTE NAVEGADOR';
+  tabla.classList.toggle('supervivencia', t.modo === 'supervivencia');
+  document.getElementById('tipoRankingFin').classList.toggle('supervivencia', t.modo === 'supervivencia');
+  document.getElementById('tipoRankingFin').textContent = nombreTablero(t) + (esMundial ? ' · MUNDIAL' : ' · ESTE NAVEGADOR');
   document.getElementById('tipoRankingFin').hidden = false;
   const llamada = document.getElementById('finLlamada');
   llamada.hidden = false;
   if (resaltar >= 5) llamada.textContent = 'PUESTO ' + (resaltar + 1) + ' · ' + llamada.textContent;
 }
-// Nombre del ranking: mismas letras que acepta el servidor; vacío no se guarda (antes salía «BIT»)
+// Nombre del ranking: acepto las mismas letras que el servidor y si está vacío no se guarda (antes salía "BIT")
 let formAbiertoEn = 0;
 const TACTIL_PRIMERO = matchMedia('(pointer: coarse)').matches;
 const limpiarNombre = v => String(v).toUpperCase().replace(/[^A-Z0-9ÑÇÁÉÍÓÚÀÈÌÒÙÜ _.-]/g, '').trim().slice(0, 10);
@@ -231,9 +304,9 @@ function cerrarFormulario(guardar) {
   if (guardar) {
     const nombre = limpiarNombre(inputNombre.value);
     try { localStorage.setItem('bit-nombre', nombre); } catch (err) {}
-    puesto = anadirRanking(nombre, partida.puntos, nivelActual + 1);
-    const puntos = partida.puntos;
-    pedirMundial({ method: 'POST', body: JSON.stringify({ nombre, puntos, nivel: nivelActual + 1 }) })
+    puesto = anadirRanking(nombre, partida.puntos, numeroEnMundo(nivelActual));
+    const puntos = partida.puntos, t = tableroPartida();
+    pedirMundial({ method: 'POST', body: JSON.stringify({ nombre, puntos, nivel: numeroEnMundo(nivelActual), mundo: t.mundo, modo: t.modo, d: D_NUM[partida.dif] }) }, t)
       .then(d => {
         medir('ranking_mundial', { puesto: d.puesto + 1 });
         if (!panelFin.hidden && !esperandoNombre) {
@@ -265,22 +338,44 @@ function irAlMenu() {
 }
 document.getElementById('irMenu').addEventListener('click', e => { e.currentTarget.blur(); irAlMenu(); });
 const panelRanking = document.getElementById('panelRanking');
+// Panel RANKING del menú: pestañas por mundo y modo (Supervivencia con sus colores)
+let tableroVisto = { mundo: 1, modo: 'normal' };
+function pintarPanelRanking() {
+  const t = tableroVisto, tabla = document.getElementById('rankingInicio').closest('table');
+  const lista = mundial.tablero === claveLocal(t) ? mundial.lista : null;
+  pintarRanking(document.getElementById('rankingInicio'), RANKING_MAX, -1, lista, t);
+  panelRanking.classList.toggle('supervivencia', t.modo === 'supervivencia');
+  tabla.classList.toggle('supervivencia', t.modo === 'supervivencia');
+  document.getElementById('tituloRanking').textContent = t.modo === 'supervivencia' ? 'SUPERVIVENCIA' : 'RANKING';
+  for (const b of panelRanking.querySelectorAll('[data-tablero]')) {
+    const [m, modoB] = b.dataset.tablero.split(':');
+    b.setAttribute('aria-pressed', String(Number(m) === t.mundo && modoB === t.modo));
+  }
+  document.getElementById('notaRanking').textContent = (lista !== null ? 'Ranking mundial' : 'Puntuaciones de este navegador') +
+    ' · Mundo ' + t.mundo + (t.modo === 'supervivencia' ? ' · todos los niveles seguidos sin recargar batería' : '') + ' · DIF = hecho en Difícil';
+}
+function verTablero(t) {
+  tableroVisto = t;
+  pintarPanelRanking();
+  cargarMundial(t).then(() => { if (!panelRanking.hidden) pintarPanelRanking(); });
+}
 document.getElementById('verRanking').addEventListener('click', e => {
   e.currentTarget.blur();
-  const pintar = () => {
-    pintarRanking(document.getElementById('rankingInicio'), RANKING_MAX, -1, mundial.lista);
-    document.getElementById('notaRanking').textContent = mundial.lista !== null
-      ? 'Ranking mundial: los mejores de todos los jugadores.' : 'Puntuaciones guardadas en este navegador.';
-  };
-  pintar();
-  cargarMundial().then(() => { if (!panelRanking.hidden) pintar(); });
   panelRanking.hidden = false;
+  verTablero({ mundo: mundoDe(nivelElegido).numero, modo });
+});
+panelRanking.addEventListener('click', e => {
+  const b = e.target.closest('[data-tablero]');
+  if (!b) return;
+  b.blur();
+  const [m, modoB] = b.dataset.tablero.split(':');
+  verTablero({ mundo: Number(m), modo: modoB });
 });
 document.getElementById('cerrarRanking').addEventListener('click', () => { panelRanking.hidden = true; });
 
 const barraJefe = document.getElementById('barraJefe');
 function pintarJefe() {
-  const e = enemigos.find(x => (x.tipo === 'jefe' || x.tipo === 'teniente') && x.activo);
+  const e = enemigos.find(x => (x.tipo === 'jefe' || x.tipo === 'teniente' || x.tipo === 'corrupto') && x.activo);
   barraJefe.hidden = !e || estado !== 'jugando';
   if (!e) return;
   const nombre = e.nombre || 'MALWARE SMITH', span = barraJefe.querySelector('span');
@@ -289,13 +384,15 @@ function pintarJefe() {
   barraJefe.classList.toggle('fase2', e.fase2);
 }
 
-// ---------- Compartir la puntuación ----------
+// ---- Compartir la puntuación ----
 function textoCompartir() {
   const url = /^https?:$/.test(location.protocol) ? location.origin : 'https://bit-exe.vercel.app';
-  const ganado = estado === 'victoria' && nivelActual === NIVELES.length - 1;
+  const ganado = estado === 'victoria' && nivelActual === mundoDe(nivelActual).fin;
+  const logro = mundoDe(nivelActual).numero === 1 ? '¡He capturado a Malware Smith' : '¡He vencido a Bit corrupto';
   return {
     title: 'Bit.exe',
-    text: (ganado ? '¡He derrotado a Malware Smith' : 'He llegado al nivel ' + etiqueta(nivelActual)) +
+    text: (ganado ? logro : 'He llegado al nivel ' + etiqueta(nivelActual)) +
+      (partida.modo === 'supervivencia' ? ' en modo Supervivencia' : partida.dif === 'dificil' ? ' en Difícil' : '') +
       ' en Bit.exe con ' + partida.puntos + ' puntos. ¿Me superas?',
     url
   };

@@ -1,10 +1,8 @@
-// ==========================================================================
-// BUCLE — el corazón del juego.
-// paso(dt) avanza la simulación 1/60 s: Bit → enemigos → proyectiles → efectos → cámara.
-// bucle() se llama en cada fotograma de la pantalla, ejecuta los pasos que toquen y dibuja.
-// Al final arranca el juego y deja window.bitJuego para pruebas desde la consola.
-// Usa: todo lo anterior (es lo último que se carga).
-// ==========================================================================
+// Bucle: el corazón del juego.
+// paso(dt) avanza la simulación 1/60 s en este orden: Bit, enemigos, proyectiles, efectos y cámara.
+// bucle() se ejecuta en cada fotograma, hace los pasos que toquen y luego dibuja.
+// Al final arranco el juego y dejo window.bitJuego para poder probar cosas desde la consola.
+// Es el último archivo que se carga, así que usa todo lo anterior.
 
 function pasoEfectos(dt) {
   for (const r of rayos) r.t += dt;
@@ -26,8 +24,10 @@ function pasoEfectos(dt) {
 
 function paso(dt) {
   if (opcionesPrueba.bot) opcionesPrueba.bot();
+  pasoCorrupcion(dt);   // final del Mundo 2: mientras Malware Smith corrompe a Bit, este no se puede mover (corrupto.js)
   pasoBit(dt);
   if (estado === 'jugando') pasoEnemigos(dt);
+  if (estado === 'jugando') pasoLluvia(dt);
   if (estado === 'jugando') pasoProyectiles(dt);
   pasoEfectos(dt);
   pasoPrime(dt);
@@ -46,18 +46,16 @@ function centrarCamara(suavidad) {
   camY += (Math.max(0, Math.min(filas * T - ALTO, objY)) - camY) * suavidad;
 }
 
-// ============================================================
-// BUCLE PRINCIPAL (paso fijo de 1/60 s; se pausa con Ajustes abiertos)
-// ============================================================
+// ---- Bucle principal: paso fijo de 1/60 s (se pausa si están abiertos los Ajustes) ----
 const PASO = 1 / 60;
 let ultimo = performance.now(), acumulado = 0;
 
 function bucle(ahora) {
-  const dt = Math.min((ahora - ultimo) / 1000, 0.1) * (opcionesPrueba.velocidad || 1);
+  const dt = Math.max(0, Math.min((ahora - ultimo) / 1000, 0.1)) * (opcionesPrueba.velocidad || 1);
   ultimo = ahora;
-  const pausa = ajustesAbiertos() || enVertical() || pausado;   // en el móvil, en vertical, se pausa
+  const pausa = ajustesAbiertos() || enVertical() || pausado;   // en el móvil, si está en vertical, se pausa
   if (!pausa) tiempo += dt;
-  if (estado === 'jugando' && !pausa && congelado > 0) {   // parón de un instante al golpear
+  if (estado === 'jugando' && !pausa && congelado > 0) {   // un parón de nada al golpear, para que se note
     congelado -= dt; acumulado = 0;
   } else if (estado === 'jugando' && !pausa) {
     acumulado += dt;
@@ -75,7 +73,7 @@ cargarNivel(nivelElegido, true);
 elAviso.classList.add('oculto');
 requestAnimationFrame(bucle);
 
-// Ganchos para pruebas desde la consola
+// Ganchos para hacer pruebas desde la consola
 window.bitJuego = {
   get bit() { return bit; }, get estado() { return estado; }, get monedas() { return monedas; },
   get mapa() { return mapa; }, get bateria() { return bateria; }, get enemigos() { return enemigos; },

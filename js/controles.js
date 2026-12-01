@@ -1,18 +1,14 @@
-// ==========================================================================
-// CONTROLES — acciones, teclas configurables y entrada de teclado/ratón.
-// - ACCIONES y CONTROLES_POR_DEFECTO: qué hace cada tecla (hasta 3 por acción) y cada botón del mando
-//   (la 4.ª casilla; el mando lo gestiona mando.js). Se guardan en el navegador.
-// - pulsadas = acciones mantenidas; pedidas = acciones pulsadas desde el último paso (las consume bucle.js).
-// - El doble toque de dirección (teletransporte) se detecta aquí y lo ejecuta bit.js.
-// Usa: estado.js; llama a alPulsar() (partida.js) y a los ajustes (interfaz.js).
-// ==========================================================================
+// Controles: acciones, teclas configurables y entrada de teclado y ratón.
+// En ACCIONES y CONTROLES_POR_DEFECTO está qué hace cada tecla (hasta 3 por acción) y cada botón del mando
+// (es la 4ª casilla; el mando en sí lo gestiona mando.js). Todo se guarda en el navegador.
+// pulsadas son las acciones que se están manteniendo y pedidas las que se han pulsado desde el último paso (las gasta bucle.js).
+// El doble toque de dirección (teletransporte) lo detecto aquí, pero lo hace bit.js.
+// Tira de estado.js y llama a alPulsar() (partida.js) y a los ajustes (interfaz.js).
 
-// ============================================================
-// CONTROLES CONFIGURABLES
-//    Cada acción tiene 3 casillas de teclado/ratón: códigos de tecla (KeyA, Space…) o botones del ratón
-//    (Raton0 = izquierdo, Raton1 = central, Raton2 = derecho), y una 4.ª de mando:
-//    Boton0…Boton16 (distribución estándar: 0 = A/✕, 1 = B/○, 2 = X/□, 3 = Y/△…) o Eje0-/Eje0+… (sticks).
-// ============================================================
+// ---- Controles configurables ----
+// Cada acción tiene 3 casillas para teclado o ratón: códigos de tecla (KeyA, Space...) o botones del ratón
+// (Raton0 es el izquierdo, Raton1 el central y Raton2 el derecho), y una 4ª para el mando:
+// Boton0...Boton16 con la distribución estándar (0 = A/✕, 1 = B/○, 2 = X/□, 3 = Y/△...) o Eje0-/Eje0+... para los sticks.
 const ACCIONES = [
   { id: 'izq',         nombre: 'Izquierda' },
   { id: 'der',         nombre: 'Derecha' },
@@ -29,7 +25,7 @@ const CONTROLES_POR_DEFECTO = {
   cambiarArma: ['Raton2', 'KeyQ', null, 'Boton3'],
   coger:       ['ArrowDown', 'KeyE', 'KeyS', 'Boton1'],
 };
-const RESERVADAS = ['Escape', 'KeyM', 'KeyP', 'Backspace', 'Tab', 'Boton9'];   // Boton9 = Start: abre Ajustes
+const RESERVADAS = ['Escape', 'KeyM', 'KeyP', 'Backspace', 'Tab', 'Boton9'];   // Boton9 es Start: abre Ajustes
 const HUECO_MANDO = 3;
 const esCodigoMando = cod => /^(Boton|Eje)/.test(cod || '');
 const copiarControles = c => JSON.parse(JSON.stringify(c));
@@ -41,7 +37,7 @@ try {
     for (const a of ACCIONES)
       if (Array.isArray(guardados[a.id]) && guardados[a.id].length >= 3)
         controles[a.id] = guardados[a.id].slice(0, 3).concat([guardados[a.id].length > 3 ? guardados[a.id][3] : CONTROLES_POR_DEFECTO[a.id][3]]);
-    // acciones nuevas: quitar de sus teclas por defecto las que ya use otra acción guardada
+    // si hay acciones nuevas, les quito de sus teclas por defecto las que ya use otra acción que estaba guardada
     const usados = new Set(ACCIONES.filter(a => guardados[a.id]).flatMap(a => guardados[a.id]).filter(Boolean));
     for (const a of ACCIONES) if (!guardados[a.id]) controles[a.id] = controles[a.id].map(c => usados.has(c) ? null : c);
   }
@@ -84,12 +80,10 @@ function nombreTecla(cod) {
 const nombresDe = id => controles[id].slice(0, 3).filter(Boolean).map(nombreTecla).join(' / ') || 'sin asignar';
 const primeraDe = id => nombreTecla(controles[id].slice(0, 3).find(Boolean));
 
-// ============================================================
-// ENTRADA: teclado y ratón
-// ============================================================
+// ---- Entrada: teclado y ratón ----
 const pulsadas = new Set();   // acciones mantenidas
 const pedidas = new Set();    // acciones pulsadas desde el último paso
-let capturando = null;        // { accion, hueco } mientras se espera una tecla nueva en Ajustes
+let capturando = null;        // { accion, hueco } mientras espero a que pulses la tecla nueva en Ajustes
 let ignorarClic = false;
 let ultimoToque = { accion: null, t: 0 };   // para el doble toque del teletransporte
 
@@ -105,8 +99,8 @@ function soltar(cod) {
 }
 
 addEventListener('keydown', e => {
-  if (e.target === inputNombre) return;   // escribiendo el nombre del ranking
-  if (e.target.id === 'codigoSkin') { if (e.code === 'Escape') cerrarSkins(); return; }   // escribiendo un código
+  if (e.target === inputNombre) return;   // estás escribiendo el nombre del ranking
+  if (e.target.id === 'codigoSkin') { if (e.code === 'Escape') cerrarSkins(); return; }   // estás escribiendo un código
   if (capturando) { e.preventDefault(); asignarCaptura(e.code); return; }
   if (pausado) { e.preventDefault(); if (!e.repeat && ['KeyP', 'Escape', 'Enter', 'Space'].includes(e.code)) reanudar(); return; }
   if (e.code === 'KeyP' && estado === 'jugando' && !ajustesAbiertos()) { pausar(); return; }
@@ -130,12 +124,12 @@ addEventListener('blur', () => pulsadas.clear());
 addEventListener('mousedown', e => {
   if (capturando) {
     e.preventDefault(); e.stopPropagation();
-    ignorarClic = e.button === 0;   // solo el botón izquierdo genera luego un 'click'
+    ignorarClic = e.button === 0;   // solo el botón izquierdo genera después un 'click'
     asignarCaptura('Raton' + e.button);
     return;
   }
   if (performance.now() - (window.__ultimoTactil || 0) < 800) return;
-  if (pausado) return;   // clic simulado tras un toque (móvil)
+  if (pausado) return;   // clic que simula el navegador después de un toque (móvil)
   if (ajustesAbiertos() || !marco.contains(e.target) || e.target.closest('button, input, form, .ajustes, table')) return;
   e.preventDefault();
   const cod = 'Raton' + e.button;
